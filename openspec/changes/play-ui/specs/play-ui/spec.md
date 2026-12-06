@@ -17,6 +17,10 @@ The home page (`/`) SHALL show a labelled input for a leader's name and a submit
 - **WHEN** a visitor types a valid name and presses Enter in the input
 - **THEN** the story is requested exactly as with the submit control
 
+#### Scenario: Returning to the home page
+- **WHEN** a visitor follows "start a new story" from a finished story, or goes Back after creating a story
+- **THEN** the name input is empty and usable, no pending status or earlier message is shown, and the story list is loaded again
+
 ### Requirement: Leader name is checked before sending
 The home page SHALL send a name only when it is 2-80 characters after trimming. Otherwise it SHALL send nothing and show a message next to the input stating the allowed length.
 
@@ -63,6 +67,10 @@ The story page (`/s/<id>`) SHALL load the story from the API on every open and d
 #### Scenario: Story fails to load
 - **WHEN** the story request fails with a network error or a `500`
 - **THEN** a message and a retry control are shown instead of the story
+
+#### Scenario: Returning to a story page
+- **WHEN** a visitor leaves a story page that showed a failure message or the moved-on notice and comes back to it with Back or a link
+- **THEN** the story is loaded again and neither the message nor the notice is shown
 
 ### Requirement: Missing story has its own view
 When the API answers `not_found` — on loading the story or on any action — the story page SHALL show a "story not found" view with a link to the home page, and no retry control.
@@ -123,7 +131,7 @@ From sending a create, choose or decision request until its response, the page S
 - **THEN** one choose request is sent
 
 ### Requirement: Failures that may pass on a retry
-When a create, choose or decision request fails with `llm_unavailable` or `internal`, or gets no API error at all (network failure or a response that is not the API's JSON), the page SHALL show a message next to the control that sent it and a retry control. The retry control SHALL send the same request with the same body.
+When a create, choose or decision request fails with `llm_unavailable` or `internal`, or gets no API error at all (network failure or a response that is not the API's JSON), the page SHALL show a message next to the control that sent it and a retry control, and SHALL leave that control usable again. The retry control SHALL send the request that failed with the same body, even when the visitor has edited the typed text since.
 
 #### Scenario: Narrator unavailable on a decision
 - **WHEN** a visitor submits a decision and the response is `503 llm_unavailable`
@@ -133,6 +141,10 @@ When a create, choose or decision request fails with `llm_unavailable` or `inter
 #### Scenario: Connection lost after the turn was stored
 - **WHEN** a decision request fails with a network error although the server stored the next turn, and the visitor retries
 - **THEN** the page shows the story with that next turn, once
+
+#### Scenario: Text edited before a retry
+- **WHEN** a decision request fails with `503 llm_unavailable`, the visitor edits the text in the decision box and uses the retry control, and the request succeeds
+- **THEN** the decision that failed is the one sent and recorded, and the decision box is emptied
 
 ### Requirement: Failures that need different input
 When a create request fails with `unknown_leader`, `invalid_input` or `rate_limited`, or a choose or decision request fails with `invalid_input`, the page SHALL show a message next to the control that sent it, offer no retry control, and leave the control usable again.
@@ -146,14 +158,14 @@ When a create request fails with `unknown_leader`, `invalid_input` or `rate_limi
 - **THEN** the API's message is shown next to the input with no retry control
 
 ### Requirement: Conflict shows the current story
-When a choose or decision request fails with `conflict`, the story page SHALL load the story again and show it as the server now has it, with a notice that the story has moved on. When that load fails, the rules for a failed story load apply.
+When a choose or decision request fails with `conflict`, the story page SHALL load the story again and show it as the server now has it, with a notice that the story has moved on. The page SHALL say the story is loading until that load answers. The notice SHALL stay until the next successful choose or decision, or until the visitor leaves the page. When that load fails, the rules for a failed story load apply.
 
 #### Scenario: Story advanced in another tab
 - **WHEN** a visitor submits a decision for a turn that another tab already answered differently
 - **THEN** the page shows the story with the other tab's decision and the turn that followed it, and a notice that the story has moved on
 
 ### Requirement: Error messages come from the API
-For a failure that carries an API error the page SHALL show that error's `message`. For a failure with no API error it SHALL show its own message saying the server could not be reached and to try again. A message SHALL disappear when the visitor sends the next request from the same control.
+For a failure that carries an API error the page SHALL show that error's `message`, except that a `conflict` on a choose or decision shows the moved-on notice instead and a `not_found` on the story page shows the "story not found" view. For a failure with no API error it SHALL show its own message saying the server could not be reached and to try again. A message SHALL disappear when the visitor sends the next request from the same control, or leaves the page.
 
 #### Scenario: API message shown
 - **WHEN** a request fails with `{ "error": { "code": "llm_unavailable", "message": "The narrator is unavailable right now. Please try again." } }`
@@ -164,7 +176,7 @@ For a failure that carries an API error the page SHALL show that error's `messag
 - **THEN** the page says the server could not be reached and offers a retry
 
 ### Requirement: Typed text survives a failure
-A failed request SHALL leave the text the visitor typed in the name input or the decision box unchanged, whatever the failure. The text is kept only while the page stays open.
+A failed request SHALL leave the text the visitor typed in the name input or the decision box unchanged, whatever the failure. Text that was not sent is not promised to survive leaving the page: a reload loses it, and a successful create empties the name input.
 
 #### Scenario: Decision kept after an error
 - **WHEN** a decision request fails with `500 internal`

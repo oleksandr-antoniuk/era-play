@@ -1,0 +1,156 @@
+{
+  "change": "play-ui",
+  "round": 1,
+  "verdict": "another-pass",
+  "findings": [
+    {
+      "id": "R1-01",
+      "severity": "major",
+      "check": 3,
+      "file": "design.md",
+      "line": 175,
+      "anchor": "7. `useRequest` — one request at a time, with retry",
+      "issue": "With `cacheComponents: true`, Next does not unmount a route on client navigation: it hides it in React `<Activity>` and restores its state when the visitor returns, also on a `<Link>` push. Design decision 7 says the create form 'leaves the form disabled until the navigation replaces it'. The navigation never replaces it. When the visitor follows the finished story's 'start a new story' link, or presses Back, the home page comes back as it was left: the input disabled, the 'finding turning points' status shown and the old name typed in. The same applies to a stale failure message on the home page and to the `movedOn` notice or a failure on a story page the visitor returns to. Neither the spec nor the design says what a page the visitor comes back to shows.",
+      "impact": "Implemented as the design says, the 'start a new story' link that the 'Finished story is read-only' requirement asks for leads to a dead form, and the visitor has to reload the page. The 'Typed text survives a failure' requirement says text is kept 'only while the page stays open', which does not describe this navigation model either. This is caught only by hand, because there are no component tests.",
+      "resolution": "Add a scenario to 'Start a story from the home page', such as 'Returning to the home page: WHEN a visitor follows \"start a new story\" from a finished story (or goes Back after creating one) THEN the name input is empty and usable and no pending status or old message is shown'. In design decision 7, on success reset `pending` and the name in the handler before `router.push`, or reset them in a `useLayoutEffect` cleanup guarded by a ref, as the Next guide 'Resetting form state on submit' and 'Resetting stale status messages' sections show. Say in decision 8 whether a story page the visitor returns to keeps or clears its notice and failure. Its effect re-runs on show, so the story itself is fetched again.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": [
+        "era-play:next.config.ts:5",
+        "era-play:node_modules/next/dist/docs/app/api-reference/config/next-config-js/cacheComponents.md:49-55",
+        "era-play:node_modules/next/dist/docs/app/guides/preserving-ui-state.md:184-212",
+        "era-play:node_modules/next/dist/docs/app/guides/preserving-ui-state.md:214-246"
+      ]
+    },
+    {
+      "id": "R1-02",
+      "severity": "minor",
+      "check": 6,
+      "file": "specs/play-ui/spec.md",
+      "line": 149,
+      "anchor": "Requirement: Conflict shows the current story",
+      "issue": "On a conflict the spec requires 'a notice that the story has moved on'. A conflict carries an API error, and 'Error messages come from the API' (line 156) says that for such a failure the page SHALL show the error's `message`. For 409 that message is 'That action does not fit the current state of the story.' Design decision 6 also says 'the client holds no per-code texts', yet the notice and the 'story not found' view are client texts. Nothing in the spec says when the notice disappears. The design says 'the next successful action clears it', but the spec's 'message disappears' rule talks only about the next request from the same control.",
+      "impact": "One implementer shows the API's 409 sentence as the notice, another writes a client 'the story has moved on' sentence. Either one breaks one of the two requirements.",
+      "resolution": "In 'Error messages come from the API', name the exceptions: a `conflict` shows the client's 'moved on' notice, and `not_found` shows the not-found view. Narrow the 'no per-code texts' sentence in design decision 6 to match. Add to the Conflict requirement that the notice stays until the next successful choose or decision, as in design decision 8.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": [
+        "era-play:src/server/http/errors.ts:4-13"
+      ]
+    },
+    {
+      "id": "R1-03",
+      "severity": "minor",
+      "check": 6,
+      "file": "specs/play-ui/spec.md",
+      "line": 126,
+      "anchor": "Requirement: Failures that may pass on a retry",
+      "issue": "For 'need different input' failures the spec says the page should 'leave the control usable again'. For retry-type failures it says nothing about whether the name input and submit control, the cards, or the decision box and submit control are usable again. The retry control also re-sends the original body, so the spec does not say what happens when the visitor edits the kept text and then presses retry: the request carries text that is no longer in the box, and the box is cleared on success.",
+      "impact": "One implementation keeps the submit control disabled and offers only retry. Another re-enables it, so retry and a fresh submit compete. The behaviour after an edit-then-retry differs between implementations and is never checked.",
+      "resolution": "State that after a retry-type failure the original control is usable again, and that the retry control sends the request that failed, not the current text. Alternatively, hide the retry control once the text is edited. Add one scenario for the chosen behaviour.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    },
+    {
+      "id": "R1-04",
+      "severity": "minor",
+      "check": 3,
+      "file": "design.md",
+      "line": 187,
+      "anchor": "8. Story screen state",
+      "issue": "Design decision 8 says 'An effect loads the story on mount and whenever a reload counter changes'. It does not say what the page shows while that reload runs, after a conflict or after the retry of a failed load: the 'Loading the story…' state or the old story. The obvious way to show loading, `setLoad({ kind: \"loading\" })` at the top of the effect, is a synchronous setState in an effect. The recommended react-hooks preset that `eslint-config-next` enables reports that as an error, so `npm run verify` would fail.",
+      "impact": "Two implementers build different views for the conflict transition. One of them fails lint late, in task 6.1.",
+      "resolution": "Say that the event handler that bumps the counter, not the effect, sets the loading state (or that the old story stays visible until the reload answers). Note the `set-state-in-effect` rule next to the decision.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": [
+        "era-play:node_modules/eslint-config-next/dist/index.js:171",
+        "era-play:node_modules/eslint-plugin-react-hooks/cjs/eslint-plugin-react-hooks.production.js:18132-18136"
+      ]
+    },
+    {
+      "id": "R1-05",
+      "severity": "minor",
+      "check": 3,
+      "file": "design.md",
+      "line": 202,
+      "anchor": "10. Markup and styling",
+      "issue": "The design asks for 'visible labels' on the name input and the decision box. Activity keeps up to 3 hidden routes in the DOM. Two story pages, such as `/s/A` hidden and `/s/B` visible, can then both hold an element with the same hard-coded `id`, and a `<label htmlFor>` resolves to the first one, which is in the hidden page.",
+      "impact": "Clicking the label, or a screen reader, targets the hidden page's decision box. This is a quiet accessibility regression that a manual pass would probably not notice.",
+      "resolution": "Add to decision 10: associate labels by wrapping the control in `<label>`, or by an id from `useId()`, never by a hard-coded id. The Next guide gives this advice for pages kept by Activity.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": [
+        "era-play:node_modules/next/dist/docs/app/guides/preserving-ui-state.md:99-101"
+      ]
+    },
+    {
+      "id": "R1-06",
+      "severity": "minor",
+      "check": 8,
+      "file": "tasks.md",
+      "line": 17,
+      "anchor": "3.2",
+      "issue": "Several scenarios have no task that verifies them. 'List fails to load' and 'Retry succeeds': task 3.2 checks only the empty and populated list. 'Empty box' and 'Too long': task 4.1 verifies only typecheck, lint and the absence of `dangerouslySetInnerHTML`, never that submit is disabled or that 640 reads '640 of 600'. 'Paragraphs in a narrative': task 6.2 checks `<b>bold</b>` only. 'Failures that need different input' for a choose or decision `invalid_input`: no task covers it.",
+      "impact": "There are no component tests, so a scenario that no manual step checks is not checked at all.",
+      "resolution": "Extend the verification of task 3.2 with request blocking on `GET /api/sessions`, then retry. Add the empty, whitespace-only and 640-character checks to task 4.1 or 6.2, and add a multi-paragraph narrative check to task 6.2.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    },
+    {
+      "id": "R1-07",
+      "severity": "nit",
+      "check": 1,
+      "file": "specs/play-ui/spec.md",
+      "line": 185,
+      "anchor": "Requirement: Pages work on a phone",
+      "issue": "'all text readable without zooming' and 'every control reachable and operable by touch' have no observable threshold, and the only scenario checks horizontal scrolling.",
+      "impact": "Low: task 5.1 checks these by hand anyway. The two clauses cannot fail on their own.",
+      "resolution": "Make the clauses observable, for example 'body text at least 16 px; tap targets at least 44 px high', or drop them and keep the no-horizontal-scroll rule.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    },
+    {
+      "id": "R1-08",
+      "severity": "nit",
+      "check": 7,
+      "file": "proposal.md",
+      "line": 11,
+      "anchor": "What Changes",
+      "issue": "The proposal says 'the 2-3 turning points', but the server accepts 1-3 and the design draws whatever count it gets. The proposal's Impact (line 50) also mentions unit tests for 'mapping an error code to its message', while design decision 6 says the client holds no per-code messages.",
+      "impact": "None on the implementation. These are stale lines in the proposal.",
+      "resolution": "Change 'the 2-3 turning points' to 'the turning points (1-3)', and change 'its message and retry behaviour' to 'its reaction'.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": [
+        "era-play:src/server/story/rules.ts:77"
+      ]
+    },
+    {
+      "id": "R1-09",
+      "severity": "nit",
+      "check": 6,
+      "file": "specs/play-ui/spec.md",
+      "line": 115,
+      "anchor": "Requirement: One request at a time with a visible pending state",
+      "issue": "The requirement says the page shall 'say in place that the narrator is working' for a create too, while task 3.1 uses 'finding turning points'. The home list's 'status in words' (line 32) has no wording for each status.",
+      "impact": "The wording visitors see is left to the implementer. Behaviour is the same either way.",
+      "resolution": "Name the three pending texts and the three status labels, or say that the wording is free.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    }
+  ]
+}

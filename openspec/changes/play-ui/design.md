@@ -11,6 +11,7 @@ What exists and shapes the approach:
 - `cacheComponents` and `partialPrefetching` are on. In a dynamic route without `generateStaticParams`, `params` is runtime data and must be read under `<Suspense>` (`node_modules/next/dist/docs/app/api-reference/file-conventions/dynamic-routes.md`, "With Cache Components").
 - `src/server/story/rules.ts` and `src/server/http/errors.ts` hold the input limits and the error codes, but both modules pull server dependencies (Zod schemas, the LLM SDK through `LlmUnavailableError`), so the browser bundle must not import values from them.
 - The page draws as many turning point cards as the API returns and does not assume a count.
+- With `cacheComponents` on, client navigation does not unmount the page left behind: Next hides it in React `<Activity>`, keeps its state and DOM for a few recent routes, cleans up its effects, and on Back or a link to it shows it again and re-runs its effects (`node_modules/next/dist/docs/app/api-reference/config/next-config-js/cacheComponents.md`, "Navigation with Activity"; `node_modules/next/dist/docs/app/guides/preserving-ui-state.md`).
 
 No database schema, migration, environment variable or LLM call is added. The existing LLM calls are reached only through the API; when the whole model chain fails the API answers `503 llm_unavailable`, and the visitor sees that message with a retry control (spec: "Failures that may pass on a retry").
 
@@ -106,21 +107,24 @@ The table is keyed by the server's `ErrorCode` type, so a new error code fails t
 | `reload` | message (cannot occur) | load the story again, show the notice | message + retry |
 | `missing` | message (cannot occur) | "story not found" view | story: "story not found" view; list: message + retry |
 
-The displayed text is always `failure.message`: the API's sentence, or the client's own for `unreachable`. The client holds no per-code texts, so the wording has one source.
+A displayed failure message is always `failure.message`: the API's sentence, or the client's own for `unreachable`. The only other client texts are the moved-on notice and the "story not found" view, which replace the message for `conflict` and `not_found` on the story page; there is no per-code message table, so the wording of every message has one source.
 
 ### 7. `useRequest` — one request at a time, with retry
 
 A small hook used by the create form and the story screen:
 
 ```ts
-const { pending, failure, run, retry } = useRequest<StoryDto>(onSuccess);
+const { pending, failure, run, retry, reset } = useRequest<StoryDto>(onSuccess);
 ```
 
 - `run(request: () => Promise<ApiResult<T>>)` does nothing while a request is in flight. The guard is a ref, because a disabled attribute set from state does not stop a second click in the same tick.
 - It keeps the last `request`; `retry()` calls it again, which re-sends the same body.
-- `run` clears the previous failure; a failure is stored for the component to draw; success calls `onSuccess(data)`.
+- `run` clears the previous failure; a failure is stored for the component to draw; success calls `onSuccess(data)`. `pending` is false again once the request settles, whatever the outcome, so after a failure the control that sent it is usable next to the retry control; the ref guard keeps a submit and a retry from overlapping.
+- `reset()` clears the failure; the pages call it when they are hidden.
 
-The story screen uses one instance for both choose and decision, since only one of them is possible in a given status. The create form's `onSuccess` calls `router.push("/s/" + id)` and leaves the form disabled until the navigation replaces it.
+The story screen uses one instance for both choose and decision, since only one of them is possible in a given status.
+
+The create form's `onSuccess` sets a local `leaving` flag and calls `router.push("/s/" + id)`; the form is disabled while `pending || leaving`. Because Activity keeps the home page instead of unmounting it, a `useLayoutEffect` cleanup (it runs when the page is hidden) clears `leaving`, the name, the length message and the failure (`reset()`), so Back or the "start a new story" link shows an empty, usable form ("Resetting stale status messages" in the preserving-UI-state guide). The story list's effect re-runs when the home page is shown again, so the list is fetched again; the previous list stays on screen until it answers.
 
 ### 8. Story screen state
 
@@ -132,9 +136,10 @@ type Load =
   | { kind: "ready"; story: StoryDto; movedOn: boolean };
 ```
 
-- An effect loads the story on mount and whenever a reload counter changes; a stale response (the effect was cleaned up) is ignored.
+- An effect loads the story on mount, whenever a reload counter changes and whenever Activity shows the page again; a stale response (the effect was cleaned up, also by hiding the page) is ignored. The effect sets state only in the response callback: the `react-hooks/set-state-in-effect` rule enabled by `eslint-config-next` rejects a synchronous `setLoad` in the effect body. So the event handler that bumps the counter (the reload reaction, the retry of a failed load) also sets `{ kind: "loading" }`, while a page shown again keeps the previous story on screen until the new response replaces it.
 - A successful action replaces `story` with the response and clears the draft. The draft is a separate piece of state, never touched by a failure.
-- A `reload` reaction bumps the reload counter and sets `movedOn`, which draws the notice; the next successful action clears it. A `missing` reaction sets `{ kind: "missing" }`.
+- A `reload` reaction sets `{ kind: "loading" }`, bumps the reload counter and records that the next loaded story is drawn with `movedOn`, which draws the notice; the next successful action clears it. A `missing` reaction sets `{ kind: "missing" }`.
+- A `useLayoutEffect` cleanup, run when the page is hidden, clears the action failure (`reset()`) and `movedOn`, so a story page the visitor returns to shows neither. The decision draft is kept, as Activity keeps it.
 - The view is chosen by an exhaustive `switch` on `story.status`: cards, story with decision box, or read-only story with the epilogue label on turn 3.
 
 After a create, the story page fetches the story again instead of receiving it from the form. This is one cheap extra read and keeps the page independent of how the visitor arrived.
@@ -147,7 +152,7 @@ After a create, the story page fetches the story again instead of receiving it f
 
 - Tailwind utilities only, on the existing background/foreground variables and the `zinc` scale already used by the home page; the automatic dark colours in `globals.css` keep working. One column, `max-w-2xl`, `px-4` on narrow screens; cards stack vertically at every width.
 - Story text is rendered as React text nodes inside elements with `whitespace-pre-wrap` and `break-words`; `dangerouslySetInnerHTML` is not used anywhere.
-- Turning point cards are `<button>` elements; the name input and the decision box are in `<form>` elements with visible labels, so Enter and the submit control behave the same. Failure messages use `role="alert"`, pending messages `role="status"`.
+- Turning point cards are `<button>` elements; the name input and the decision box are in `<form>` elements with visible labels, so Enter and the submit control behave the same. A label is tied to its control by wrapping it in `<label>` or by an id from `useId()`, never a hard-coded id: a hidden page kept by Activity stays in the DOM, so two story pages can hold the same element at once. The same applies to `aria-describedby` for the counter and messages. Failure messages use `role="alert"`, pending messages `role="status"`.
 - Links are plain `next/link` with the default prefetch.
 
 ## Risks / Trade-offs

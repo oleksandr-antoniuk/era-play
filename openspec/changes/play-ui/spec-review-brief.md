@@ -1,0 +1,29 @@
+# Spec review brief — play-ui
+
+Carried-over knowledge for `/spec-review-loop`. Every reviewer reads this file and obeys it.
+
+## KNOWN CONTEXT
+
+Facts already established. Reviewers must not re-derive or re-report these.
+
+- `cacheComponents: true` keeps a left route hidden in React `<Activity>` (state and DOM kept, effects cleaned up and re-run on show). Design Context and decisions 7, 8, 10 handle it: the home form resets on hide, both pages clear failures and the moved-on notice on hide, the story draft is kept, labels use wrapping or `useId()`.
+- `eslint-config-next` enables `react-hooks/set-state-in-effect`; design decision 8 sets the loading state in event handlers, not in the effect body.
+- Retry re-sends the failed request even after the visitor edits the text (round 1, R1-03): this keeps the idempotent retry after a lost response working.
+- Choose/decision `invalid_input` cannot be triggered from the UI (client checks and rendered cards); task 4.4 checks it with a DevTools local override.
+
+## REJECTED BY FIXER
+
+Findings the fixer declined. A reviewer re-raises one only with a new argument, by setting
+`disputes` to its id — which stops the loop for an owner decision.
+
+| round | id | anchor | reason |
+|-------|----|--------|--------|
+|       |    |        |        |
+
+## DO NOT REPORT
+
+Rejected by the owner. Only the owner adds rows here.
+
+| round | finding | file | why rejected |
+|-------|---------|------|--------------|
+|       |         |      |              |
