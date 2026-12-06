@@ -1,0 +1,10 @@
+# Spec review: game-sessions, round 3
+
+| severity | spec file:line | issue | why it will bite during implementation | suggested resolution |
+|----------|----------------|-------|----------------------------------------|----------------------|
+| major | specs/game-sessions/spec.md:143 | Nothing in the specs says that the writes for one action are stored together. Only a model failure is specified to leave the story unchanged. The one-batch rule appears only in design decision 5 and docs/spec.md section 5. | Two separate statements would meet every SHALL. A failure between them leaves a decided last turn with no next turn, and the retry then answers 200 `current` forever, so the story is stuck. The rule is also lost from the baseline when the change is archived. | Add an all-or-nothing requirement with a scenario: the model answers, the DB write fails, the response is 500, the story is unchanged, and the same retry gets 200. Test it with the fake store from 4.2 in a 4.5 test. |
+| minor | specs/game-sessions/spec.md:34 | The rate limit reads as a hard cap, but the design accepts that parallel creations can go over it. | A tester could report the overshoot as a bug, or an implementer could add locking the design rejects. | Say that the count is taken once before the model call and that parallel creations can go over the limit. |
+| minor | tasks.md:11 (2.1) | The task checks that unknown extra fields are ignored, but no requirement says so. | Strict schemas would return 400 where the task expects success. The task traces to nothing. | Specify that extra fields are ignored, or drop the check. |
+| minor | tasks.md:26 (4.4) | Nothing verifies that the owner can read their own story (scenario "Reload mid-story"). Only the not_found cases are tested. | A getSession that always returns not_found passes every listed test and manual step. | Add a service test for the owner's read, and an owner read by id to 6.2. |
+
+**Verdict:** another pass. One major failure-path gap: the atomicity of an action's writes needs to move from the design into the spec. The rest are minor. No finding needs an owner decision.

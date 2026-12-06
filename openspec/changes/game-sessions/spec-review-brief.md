@@ -11,6 +11,9 @@ Facts already established. Reviewers must not re-derive or re-report these.
 - Check order is fixed in the spec ('Errors have one shape'): story actions 404 → 400 → state; creation 400 → 429. `readJson` returns `undefined` on a non-JSON body so the service alone enforces that order.
 - The `Secure` cookie flag is verified by the cookie options builder unit test (task 3.2), not by the manual pass.
 - Concurrent first creations without a cookie orphan all but the last story; this is an accepted design Risk, and the client must not send a second create while one is pending (anonymous-owner spec).
+- Atomicity of an action's writes is in the spec ('An action's changes are stored together or not at all'); design decision 5 gives the batches. A failed write after the model answered is `500 internal` with the story unchanged.
+- The rate-limit overshoot under parallel creations is accepted and stated in the spec requirement itself (design decision 6).
+- Unknown body fields are ignored ('Errors have one shape'); this matches Zod's default `z.object` behaviour (strips unknown keys).
 
 ## REJECTED BY FIXER
 

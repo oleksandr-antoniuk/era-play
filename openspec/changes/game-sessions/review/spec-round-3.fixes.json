@@ -1,0 +1,9 @@
+{
+  "round": 3,
+  "results": [
+    { "id": "R3-01", "status": "fixed", "files": ["specs/game-sessions/spec.md", "tasks.md"], "note": "Added requirement 'An action's changes are stored together or not at all' (choice: index, status, turn 0; decision: decision, next turn, status/updatedAt) with the DB-write-failure scenario (500 internal, story unchanged, retry 200), following design decision 5. Task 4.2's fake store can now fail the next write; 4.4 and 4.5 test a failing write after the generator answered." },
+    { "id": "R3-02", "status": "fixed", "files": ["specs/game-sessions/spec.md"], "note": "Rate-limit requirement now states the count is taken once before the model call and parallel creations can exceed the limit by their number, as in design decision 6." },
+    { "id": "R3-03", "status": "fixed", "files": ["specs/game-sessions/spec.md"], "note": "'Errors have one shape' now says body fields other than those an endpoint names are ignored, so task 2.1's check traces to the spec (Zod default z.object strips unknown keys)." },
+    { "id": "R3-04", "status": "fixed", "files": ["tasks.md"], "note": "Task 4.4 tests the owner's getSession (turns in index order with recorded decisions); 6.2 adds an owner read by id mid-story (200)." }
+  ]
+}

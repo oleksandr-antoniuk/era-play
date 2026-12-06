@@ -1,0 +1,67 @@
+{
+  "change": "game-sessions",
+  "round": 3,
+  "verdict": "another-pass",
+  "findings": [
+    {
+      "id": "R3-01",
+      "severity": "major",
+      "check": 3,
+      "file": "specs/game-sessions/spec.md",
+      "line": 143,
+      "anchor": "Requirement: A failed generation changes nothing",
+      "issue": "Only a model failure is specified to leave the story unchanged. No requirement says that a choice (status, chosen index, turn 0) or a decision (the decision, the next turn, the status/updatedAt) is stored all-or-nothing, nor what a database failure after a successful model call leaves behind. Design decision 5 (one batch per action) and docs/spec.md section 5 ('happen in one db().batch') carry this rule; the specs do not.",
+      "impact": "An implementation that writes the decision and then inserts the next turn in two statements satisfies every SHALL here, yet a failure between them leaves an `active` story whose last turn holds a decision with no next turn. planDecision then answers `current` (200) to the retry forever, so the story can never advance. The rule also disappears from the baseline on archive, since only the design records it.",
+      "resolution": "Add a requirement (or extend this one) that each action's changes are stored together or not at all, with a scenario: WHEN the owner submits a decision, the model answers and the database rejects the write, THEN the response is `500 internal`, reading the story shows the last turn still without a decision and no new turn, and the same decision submitted again returns 200 with the next turn. Task 4.2's all-or-nothing fake store and a 4.5 test that makes the write fail cover it.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    },
+    {
+      "id": "R3-02",
+      "severity": "minor",
+      "check": 7,
+      "file": "specs/game-sessions/spec.md",
+      "line": 34,
+      "anchor": "Requirement: Story creation is rate limited per owner",
+      "issue": "The requirement reads as a hard cap ('SHALL refuse … when the requesting owner already has 10 or more stored stories'), while design decision 6 and the Risks accept that parallel creations at 9 can all pass, so an owner can end with more than 10 stories in 24 hours. The accepted overshoot is in the design only.",
+      "impact": "A reviewer or tester holding the spec can report the overshoot as a violation, and an implementer reading only the spec may add locking the design deliberately rejects. Minor because the design states the intent plainly.",
+      "resolution": "State in the requirement that the count is taken once, before the model call, and that creations running in parallel are not counted against each other, so the limit can be exceeded by the number of parallel requests.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    },
+    {
+      "id": "R3-03",
+      "severity": "minor",
+      "check": 8,
+      "file": "tasks.md",
+      "line": 11,
+      "anchor": "2.1",
+      "issue": "Task 2.1 verifies that 'unknown extra fields are ignored' in request bodies, but no requirement says so. 'Errors have one shape' says a body that 'fails validation' gets 400, which leaves open whether `{ \"leaderName\": \"Tim Cook\", \"x\": 1 }` is valid.",
+      "impact": "The task traces to nothing, and an implementer using strict schemas would answer 400 where the task expects success. The two implementations differ visibly to a client.",
+      "resolution": "Add one sentence to 'Errors have one shape' (or to each endpoint) that fields other than those named are ignored, or drop that check from task 2.1.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    },
+    {
+      "id": "R3-04",
+      "severity": "minor",
+      "check": 8,
+      "file": "tasks.md",
+      "line": 26,
+      "anchor": "4.4",
+      "issue": "The success path of 'Read one story' (scenario 'Reload mid-story': the owner gets 200 with the turns and the recorded decision) has no verification. Task 4.4 tests getSession only for the not_found cases, and the manual pass in 6.2 reads a story by id only with a foreign or malformed cookie.",
+      "impact": "getSession could filter the owner wrongly (for example always return not_found) and every listed test and manual step would still pass.",
+      "resolution": "Add to task 4.4 that getSession returns the owner's story with its turns in order, and to 6.2 a read by id with the owner's cookie jar mid-story (200).",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    }
+  ]
+}

@@ -31,7 +31,7 @@ When the model answers that the name is not a recognizable business leader, the 
 - **AND** no story exists afterwards for that owner
 
 ### Requirement: Story creation is rate limited per owner
-Before calling a model, the system SHALL refuse to create a story with `429 rate_limited` when the requesting owner already has 10 or more stored stories created within the last 24 hours. Requests that stored nothing (unknown leader, failures) SHALL NOT count.
+Before calling a model, the system SHALL refuse to create a story with `429 rate_limited` when the requesting owner already has 10 or more stored stories created within the last 24 hours. Requests that stored nothing (unknown leader, failures) SHALL NOT count. The count is taken once, before the model call, so creations running in parallel are not counted against each other and can exceed the limit by the number of parallel requests.
 
 #### Scenario: Eleventh story in a day
 - **WHEN** an owner who created 10 stories in the last 24 hours creates another
@@ -149,6 +149,15 @@ When every model in the chain fails, the system SHALL respond `503 llm_unavailab
 - **AND** reading the story shows the last turn still without a decision
 - **AND** submitting the same decision again once a model answers returns `200` with the next turn
 
+### Requirement: An action's changes are stored together or not at all
+The changes of one action SHALL be stored all-or-nothing: for a choice, the chosen index, the status and turn 0; for a decision, the decision on the last turn, the next turn, and the story's status and `updatedAt`. When storing fails after the model answered, the system SHALL respond `500 internal` and leave the story exactly as before the request, so repeating the same request can succeed.
+
+#### Scenario: Database rejects a decision's write
+- **WHEN** the owner submits a decision, the model answers and the database rejects the write
+- **THEN** the response is `500` with code `internal`
+- **AND** reading the story shows the last turn still without a decision and no new turn
+- **AND** submitting the same decision again returns `200` with the next turn
+
 ### Requirement: Concurrent actions store one result
 When two requests advance the same story at once, at most one SHALL be stored. The other SHALL get the current story when it asked for the same choice or decision, and `409 conflict` otherwise; a turn SHALL never be stored twice.
 
@@ -162,7 +171,7 @@ When two requests advance the same story at once, at most one SHALL be stored. T
 - **THEN** one opening is stored and both responses are `200` with that same story
 
 ### Requirement: Errors have one shape
-Every error response SHALL have the body `{ "error": { "code", "message" } }`, with `message` a short English sentence for people. The codes and statuses SHALL be: `invalid_input` 400 (body not JSON or fails validation), `not_found` 404, `conflict` 409, `unknown_leader` 422, `rate_limited` 429, `llm_unavailable` 503, and `internal` 500 for anything unexpected. A 500 SHALL NOT reveal error details.
+Every error response SHALL have the body `{ "error": { "code", "message" } }`, with `message` a short English sentence for people. The codes and statuses SHALL be: `invalid_input` 400 (body not JSON or fails validation), `not_found` 404, `conflict` 409, `unknown_leader` 422, `rate_limited` 429, `llm_unavailable` 503, and `internal` 500 for anything unexpected. A 500 SHALL NOT reveal error details. Body fields other than those an endpoint names SHALL be ignored.
 
 When a request fails more than one check, the first failing check in this order SHALL decide the response. For an action on a story by id: (1) an id that is not a UUID, or a story that does not exist or belongs to another owner or to no owner → `404 not_found`; (2) a body that is not JSON or fails validation → `400 invalid_input`; (3) the state rules → `409 conflict` or `200` with the current story. For creation: (1) a body that is not JSON or fails validation → `400 invalid_input`; (2) the rate limit → `429 rate_limited`.
 
