@@ -38,8 +38,13 @@ export function toErrorResponse(error: unknown): Response {
   return errorResponse("internal", ERRORS.internal.message);
 }
 
-/** `undefined` when the body is not JSON, so the body schema rejects it. */
+/**
+ * `undefined` when the body is not JSON, so the body schema rejects it. Requiring an
+ * `application/json` Content-Type keeps cross-site form posts out: browsers must preflight it.
+ */
 export async function readJson(request: Request): Promise<unknown> {
+  const mediaType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  if (mediaType !== "application/json") return undefined;
   try {
     return await request.json();
   } catch {

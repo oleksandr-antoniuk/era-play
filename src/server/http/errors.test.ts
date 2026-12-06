@@ -39,7 +39,12 @@ describe("toErrorResponse", () => {
 });
 
 describe("readJson", () => {
-  const post = (body: string) => new Request("http://localhost/x", { method: "POST", body });
+  const post = (body: string, contentType = "application/json") =>
+    new Request("http://localhost/x", {
+      method: "POST",
+      headers: { "content-type": contentType },
+      body,
+    });
 
   it("returns undefined for a body that is not JSON", async () => {
     expect(await readJson(post("leaderName=Tim"))).toBeUndefined();
@@ -47,5 +52,27 @@ describe("readJson", () => {
 
   it("returns the parsed object", async () => {
     expect(await readJson(post('{"leaderName":"Tim"}'))).toEqual({ leaderName: "Tim" });
+  });
+
+  it("accepts application/json with parameters", async () => {
+    const request = post('{"leaderName":"Tim"}', "Application/JSON; charset=utf-8");
+    expect(await readJson(request)).toEqual({ leaderName: "Tim" });
+  });
+
+  it.each(["text/plain", "application/x-www-form-urlencoded", "multipart/form-data"])(
+    "returns undefined for a JSON body sent as %s",
+    async (contentType) => {
+      const body = '{"leaderName":"Tim Cook","p":"="}\r\n';
+      expect(await readJson(post(body, contentType))).toBeUndefined();
+    },
+  );
+
+  it("returns undefined when Content-Type is missing", async () => {
+    const request = new Request("http://localhost/x", {
+      method: "POST",
+      body: new Blob(['{"leaderName":"Tim"}']),
+    });
+    expect(request.headers.get("content-type")).toBeNull();
+    expect(await readJson(request)).toBeUndefined();
   });
 });
