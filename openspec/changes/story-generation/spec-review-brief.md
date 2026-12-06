@@ -1,0 +1,30 @@
+# Spec review brief — story-generation
+
+Carried-over knowledge for `/spec-review-loop`. Every reviewer reads this file and obeys it.
+
+## KNOWN CONTEXT
+
+Facts already established. Reviewers must not re-derive or re-report these.
+
+- The smoke script (tasks 4.1-4.3) is developer tooling traced to design decision 8, not to a spec Requirement; its non-zero exit on failure is stated there.
+- Input validation runs before the chain is built (`chain ?? modelChain()` after validation), so invalid input yields `StoryInputError` even on a misconfigured chain.
+- Typed leader name (2-80) and canonical leader name (1-80) are deliberately separate limits; docs/spec.md §3 sets the typed one.
+- Token counts the provider leaves `undefined` are returned as 0.
+- Factual accuracy of turning points and the epilogue is checked only by the manual smoke run (task 4.3); the spec guarantees the instructions, not the facts.
+
+## REJECTED BY FIXER
+
+Findings the fixer declined. A reviewer re-raises one only with a new argument, by setting
+`disputes` to its id — which stops the loop for an owner decision.
+
+| round | id | anchor | reason |
+|-------|----|--------|--------|
+|       |    |        |        |
+
+## DO NOT REPORT
+
+Rejected by the owner. Only the owner adds rows here.
+
+| round | finding | file | why rejected |
+|-------|---------|------|--------------|
+|       |         |      |              |

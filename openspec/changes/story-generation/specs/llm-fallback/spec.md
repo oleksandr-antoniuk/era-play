@@ -7,7 +7,7 @@ Runs a single LLM request across the priority-ordered chain of free-tier models,
 ## ADDED Requirements
 
 ### Requirement: Models are tried in priority order
-The system SHALL attempt an LLM request on the configured models in their configured order and SHALL return the first accepted answer, together with the identifier of the model that produced it and the input and output token counts of that attempt. Models after the one that succeeded SHALL NOT be called.
+The system SHALL attempt an LLM request on the configured models in their configured order and SHALL return the first accepted answer, together with the identifier of the model that produced it and the input and output token counts of that attempt. A token count the provider does not report SHALL be returned as 0. Models after the one that succeeded SHALL NOT be called.
 
 #### Scenario: First model answers
 - **WHEN** a request runs on a chain of three models and the first model returns an accepted answer
@@ -19,8 +19,12 @@ The system SHALL attempt an LLM request on the configured models in their config
 - **THEN** the result is the second model's answer, attributed to the second model
 - **AND** the third model is not called
 
+#### Scenario: Provider reports no usage
+- **WHEN** the model that answers reports no input or output token count
+- **THEN** the missing count is 0 in the result
+
 ### Requirement: A failed attempt moves on to the next model
-The system SHALL treat each of the following as a failure of the current model and continue with the next model in the chain: a rate-limit response, any other provider error, a timeout, and an answer the caller's validation rejects.
+The system SHALL treat each of the following as a failure of the current model and continue with the next model in the chain: a rate-limit response, any other provider error, a timeout, an answer the caller's validation rejects, and any other error raised during the attempt (kind `unknown`).
 
 #### Scenario: Rate limit
 - **WHEN** a model responds that its rate limit is reached
@@ -33,6 +37,10 @@ The system SHALL treat each of the following as a failure of the current model a
 #### Scenario: Invalid answer
 - **WHEN** a model returns an answer that the caller's validation rejects
 - **THEN** the answer is discarded and the next model in the chain is tried
+
+#### Scenario: Unclassified error
+- **WHEN** the caller's validation throws an unexpected error such as a `TypeError`
+- **THEN** the attempt is recorded with the kind `unknown` and the next model in the chain is tried
 
 ### Requirement: One attempt per model
 The system SHALL call each model at most once per request. It SHALL NOT retry a model that failed, and SHALL NOT wait before moving on to the next model.

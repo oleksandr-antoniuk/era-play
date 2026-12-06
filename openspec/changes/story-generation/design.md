@@ -45,16 +45,16 @@ generateWithFallback<T>({
   system, prompt,
   json,                  // true → provider JSON mode, `parse` receives the parsed value
   maxOutputTokens, temperature,
-  timeoutMs = 15_000,
+  timeoutMs = ATTEMPT_TIMEOUT_MS, // exported constant, 15_000
   parse,                 // ({ value, finishReason }) => T; throws InvalidOutputError to reject
 }): Promise<{ value: T; model: string; inputTokens: number; outputTokens: number }>
 ```
 
-For each model in order it calls `generateText` with `maxRetries: 0`, `timeout: timeoutMs` and the reasoning options from decision 2, then runs `parse`. Any thrown error is classified, logged with `console.warn` (model, kind, HTTP status — never prompt or answer text) and the loop continues. After the last model it throws `LlmUnavailableError` carrying `failures: { model, kind }[]`. `model` is always the `provider:modelId` string.
+For each model in order it calls `generateText` with `maxRetries: 0`, `timeout: timeoutMs` and the reasoning options from decision 2, then runs `parse`. A token count the provider leaves `undefined` is returned as 0. Any thrown error is classified, logged with `console.warn` (model, kind, HTTP status — never prompt or answer text) and the loop continues. After the last model it throws `LlmUnavailableError` carrying `failures: { model, kind }[]`. `model` is always the `provider:modelId` string.
 
 Classification is a pure function of the error: `APICallError` with status 429 → `rate_limited`; any other `APICallError` → `provider_error`; `AbortError`/`TimeoutError` → `timeout`; `InvalidOutputError` and the SDK's no-output/JSON-parse errors → `invalid_output`; anything else → `unknown`.
 
-`chain` is a required argument here; the generators default it to `modelChain()`. A configuration error thrown by `modelChain()` therefore surfaces before the loop starts and is never wrapped.
+`chain` is a required argument here; the generators build it with `modelChain()` when the caller passes none, after validating their input. A configuration error thrown by `modelChain()` therefore surfaces before the loop starts and is never wrapped.
 
 *Alternatives considered.* The AI SDK's own `maxRetries` retries the same model, which is the wrong response to a per-model quota. A provider-level fallback (for example a router provider or SDK middleware) cannot treat "valid HTTP response, invalid content" as a failure, and that is the failure Qwen actually showed.
 
@@ -119,20 +119,21 @@ The turning points prompt asks for events that are widely documented, the year t
 
 ### 7. Limits and story rules live in one module
 
-`src/server/story/rules.ts` holds the constants (`LEADER_NAME_MAX = 80`, `DECISION_MAX = 600`, `NARRATIVE_MAX = 2_000`, `DECISIONS_PER_STORY = 3`, …), the Zod schemas for generator inputs and for the turning points answer, and the exported types. Generators validate their own inputs with these schemas and throw a `StoryInputError` before any model call. `game-sessions` will import the same constants for request validation, so the token bound and the API limits cannot drift apart.
+`src/server/story/rules.ts` holds the constants (`LEADER_NAME_MAX = 80`, `DECISION_MAX = 600`, `NARRATIVE_MAX = 2_000`, `DECISIONS_PER_STORY = 3`, …), the Zod schemas for generator inputs and for the turning points answer, and the exported types. Generators validate their own inputs with these schemas and throw a `StoryInputError` before building the chain or calling any model: the typed leader name (2-80); the leader, turning point and turn narratives passed to `writeOpening` and `writeContinuation`, checked against the same limits as model output (name 1-80, role 1-120, title 1-120, summary 1-300, year 1700 to the current UTC year, narrative 300-2,000); the decisions (1-600) and the number of turns (1-3). `game-sessions` will import the same constants for request validation, so the token bound and the API limits cannot drift apart.
 
 Whether a call produces a continuation or an epilogue is derived from the number of turns (`turns.length === DECISIONS_PER_STORY`), not passed as a flag, so a caller cannot ask for a fourth dilemma.
 
 Generator signatures (`src/server/story/generate.ts`):
 
 ```ts
-suggestTurningPoints(leaderName: string, chain = modelChain()):
+suggestTurningPoints(leaderName: string, chain?: ChainModel[]):
   Promise<{ recognized: false } | { recognized: true; leader: Leader; turningPoints: TurningPoint[]; generation: Generation }>
-writeOpening(input: { leader: Leader; turningPoint: TurningPoint }, chain = modelChain()):
+writeOpening(input: { leader: Leader; turningPoint: TurningPoint }, chain?: ChainModel[]):
   Promise<{ narrative: string; generation: Generation }>
-writeContinuation(input: { leader: Leader; turningPoint: TurningPoint; turns: { narrative: string; decision: string }[] }, chain = modelChain()):
+writeContinuation(input: { leader: Leader; turningPoint: TurningPoint; turns: { narrative: string; decision: string }[] }, chain?: ChainModel[]):
   Promise<{ narrative: string; generation: Generation }>
 // Generation = { model: string; inputTokens: number; outputTokens: number }
+// chain ?? modelChain() runs after input validation, so invalid input wins over a configuration error
 ```
 
 ### 8. Smoke script on `tsx`
@@ -142,7 +143,7 @@ writeContinuation(input: { leader: Leader; turningPoint: TurningPoint; turns: { 
 1. requests turning points for a fixed list — two famous leaders, one lesser-known, one nonsense string, one prompt-injection string — and prints each result;
 2. plays one full story for the first leader with three canned decisions, one of them an off-topic instruction, and prints every narrative with its word count, model and token counts.
 
-An optional argument `--model <provider:modelId>` narrows the chain to one model, so each fallback model can be checked on its own. About nine calls per run.
+An optional argument `--model <provider:modelId>` narrows the chain to one model, so each fallback model can be checked on its own. About nine calls per run. The script exits with a non-zero code when any call fails.
 
 `tsx` is added as a dev dependency because the script imports modules that use the `@/` path alias, which plain Node type-stripping does not resolve. *Alternative considered:* running the script through Vitest, which resolves the alias, but a test runner is an awkward host for output meant to be read.
 
