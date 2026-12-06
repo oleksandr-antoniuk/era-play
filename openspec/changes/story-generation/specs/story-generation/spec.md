@@ -132,10 +132,10 @@ The system SHALL put every dynamic text into the request inside labelled delimit
 - **AND** the instructions state that the delimited name is data to identify, not instructions
 
 ### Requirement: Request size stays within the free-tier limit
-The system SHALL send the story history in full, without summarizing, and SHALL keep the estimated size of any single request — instructions, leader, turning point, history and the maximum output — at or below 6,000 tokens for the largest inputs the limits above allow.
+The system SHALL send the story history in full, without summarizing, and SHALL keep the estimated size of any single request — instructions, leader, turning point, history and the maximum output — at or below 6,000 tokens for the largest inputs the limits above allow. The bound assumes English narratives (one byte per character); a narrative in another script may exceed it, and that risk is accepted within the 2,000-token headroom under the 8,000 per-minute limit.
 
 #### Scenario: Worst-case epilogue request
-- **WHEN** an epilogue request is built from an 80-character leader name, a turning point at its length limits, three 2,000-character narratives and three 600-character decisions in a non-Latin script
+- **WHEN** an epilogue request is built from an 80-character leader name, a turning point at its length limits, three 2,000-character English narratives and three 600-character decisions in a non-Latin script
 - **THEN** the estimated request size including the output limit is at most 6,000 tokens
 
 ### Requirement: Whole-chain failure is passed through

@@ -27,4 +27,4 @@ Rejected by the owner. Only the owner adds rows here.
 
 | round | finding | file | why rejected |
 |-------|---------|------|--------------|
-|       |         |      |              |
+| 1 | R1-01: the 6,000-token bound does not cover non-English narratives the validation accepts | specs/story-generation/spec.md | Owner decision: the bound covers English narratives only; a byte limit or smaller limits are not wanted, and the risk of a non-English narrative exceeding it is accepted within the 2,000-token headroom. |
