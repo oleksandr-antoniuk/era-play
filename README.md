@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Era Play
 
-## Getting Started
+Step into the shoes of a famous business leader, pick a real turning point in their career, and decide what happens next. An AI narrator plays out the consequences over a few rounds; sessions are saved and can be resumed.
 
-First, run the development server:
+## Stack
+
+| Layer | Choice |
+| --- | --- |
+| Frontend + backend | Next.js 16 (App Router, Route Handlers), TypeScript, Tailwind CSS |
+| Database | Neon Postgres via Drizzle ORM (`neon-http` driver) |
+| LLM | Vercel AI SDK with a priority-ordered fallback chain of free-tier models (Groq, Google) |
+| Validation | Zod |
+| Tests | Vitest |
+| Hosting | Vercel |
+
+## Local setup
+
+Requires Node.js 22.
 
 ```bash
+npm install
+cp .env.example .env.local   # fill in DATABASE_URL, GROQ_API_KEY, LLM_MODELS
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`GET /api/health` reports whether the database is reachable and which LLM chain is configured.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Script | Purpose |
+| --- | --- |
+| `npm run dev` / `build` / `start` | Next.js dev server, production build, production server |
+| `npm run lint` / `typecheck` / `test` | ESLint, `tsc --noEmit`, Vitest |
+| `npm run db:generate` / `db:migrate` | Generate SQL migrations from the Drizzle schema and apply them |
+| `npm run db:push` / `db:studio` | Push the schema without migrations; open Drizzle Studio |
 
-## Learn More
+## Layout
 
-To learn more about Next.js, take a look at the following resources:
+```
+src/app/            routes: pages and API route handlers
+src/server/env.ts   validated server environment
+src/server/db/      Drizzle schema and client
+src/server/llm/     model chain configuration
+drizzle/            generated SQL migrations
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Technical decisions
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+_To be written._
 
-## Deploy on Vercel
+## How AI was used during development
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+_To be written._
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## How the results were verified
+
+_To be written._
