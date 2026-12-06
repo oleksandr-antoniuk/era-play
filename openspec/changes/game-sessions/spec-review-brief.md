@@ -15,6 +15,7 @@ Facts already established. Reviewers must not re-derive or re-report these.
 - The rate-limit overshoot under parallel creations is accepted and stated in the spec requirement itself (design decision 6).
 - Unknown body fields are ignored ('Errors have one shape'); this matches Zod's default `z.object` behaviour (strips unknown keys).
 - The `{ error: { code, message } }` shape covers only the five endpoints; unsupported methods and unnamed paths keep Next.js's default 405 / 404 responses ('Errors have one shape').
+- `updatedAt` advances on a choice and on a decision ('An action's changes are stored together or not at all'; design decisions 2 and 5).
 
 ## REJECTED BY FIXER
 

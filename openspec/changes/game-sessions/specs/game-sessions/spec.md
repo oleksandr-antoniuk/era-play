@@ -150,7 +150,7 @@ When every model in the chain fails, the system SHALL respond `503 llm_unavailab
 - **AND** submitting the same decision again once a model answers returns `200` with the next turn
 
 ### Requirement: An action's changes are stored together or not at all
-The changes of one action SHALL be stored all-or-nothing: for a choice, the chosen index, the status and turn 0; for a decision, the decision on the last turn, the next turn, and the story's status and `updatedAt`. When storing fails after the model answered, the system SHALL respond `500 internal` and leave the story exactly as before the request, so repeating the same request can succeed.
+The changes of one action SHALL be stored all-or-nothing: for a choice, the chosen index, the status, `updatedAt` and turn 0; for a decision, the decision on the last turn, the next turn, and the story's status and `updatedAt`. When storing fails after the model answered, the system SHALL respond `500 internal` and leave the story exactly as before the request, so repeating the same request can succeed.
 
 #### Scenario: Database rejects a decision's write
 - **WHEN** the owner submits a decision, the model answers and the database rejects the write

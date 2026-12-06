@@ -1,0 +1,6 @@
+{
+  "round": 5,
+  "results": [
+    { "id": "R5-01", "status": "fixed", "files": ["specs/game-sessions/spec.md", "tasks.md"], "note": "Added `updatedAt` to a choice's stored changes, matching design decisions 2 and 5; task 4.4 now checks that a first choice advances `updatedAt`." }
+  ]
+}

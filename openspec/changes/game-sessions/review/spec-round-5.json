@@ -1,0 +1,37 @@
+{
+  "change": "game-sessions",
+  "round": 5,
+  "verdict": "ready",
+  "findings": [
+    {
+      "id": "R5-01",
+      "severity": "minor",
+      "check": 7,
+      "file": "specs/game-sessions/spec.md",
+      "line": 153,
+      "anchor": "Requirement: An action's changes are stored together or not at all",
+      "issue": "The spec lists the stored changes of a decision as including \"the story's status and `updatedAt`\", but the changes of a choice only as \"the chosen index, the status and turn 0\" — no `updatedAt`. Design decision 5 sets `updated_at` in the choose batch, and design decision 2 says \"`updated_at` is set explicitly by every write\". No requirement says which actions advance `updatedAt`.",
+      "impact": "`updatedAt` is returned in every story and drives the list order ('List the owner's stories'). An implementer reading the spec alone could leave `updatedAt` unchanged on a choice, so a story just chosen would not move to the top of the list. Minor rather than major because the design states the answer and 'most recently updated' implies a choice counts as an update.",
+      "resolution": "Add `updatedAt` to the choice's changes in this requirement (\"the chosen index, the status, `updatedAt` and turn 0\"), or state once in 'Story representation' that `updatedAt` is the time of the last stored change (creation, choice or decision) and is not changed by a repeated or refused request. Have task 4.4 check that a first choice advances `updatedAt`.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    },
+    {
+      "id": "R5-02",
+      "severity": "nit",
+      "check": 6,
+      "file": "specs/game-sessions/spec.md",
+      "line": 176,
+      "anchor": "Requirement: Errors have one shape",
+      "issue": "\"a story that does not exist or belongs to another owner or to no owner\" — every story has an owner (`owner_id not null`, design decision 2). The case meant is a request that carries no valid owner cookie, as 'A story is visible only to its owner' in anonymous-owner says.",
+      "impact": "No implementation would change; the anonymous-owner spec and design decision 3 settle the behaviour (null owner → 404 without a query).",
+      "resolution": "Reword to \"a story that does not exist or does not belong to the requesting owner (including a request with no valid owner cookie)\".",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    }
+  ]
+}
