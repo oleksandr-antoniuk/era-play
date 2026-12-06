@@ -30,6 +30,7 @@ npm run dev
 | Script | Purpose |
 | --- | --- |
 | `npm run dev` / `build` / `start` | Next.js dev server, production build, production server |
+| `npm run verify` | Lint, typecheck, tests and production build in one go |
 | `npm run lint` / `typecheck` / `test` | ESLint, `tsc --noEmit`, Vitest |
 | `npm run db:generate` / `db:migrate` | Generate SQL migrations from the Drizzle schema and apply them |
 | `npm run db:push` / `db:studio` | Push the schema without migrations; open Drizzle Studio |
@@ -42,6 +43,7 @@ src/server/env.ts   validated server environment
 src/server/db/      Drizzle schema and client
 src/server/llm/     model chain configuration
 drizzle/            generated SQL migrations
+openspec/           specs and change proposals (OpenSpec)
 ```
 
 ## Technical decisions

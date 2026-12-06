@@ -1,0 +1,67 @@
+schema: spec-driven
+
+# Project context — shown to AI when creating artifacts.
+context: |
+  Project: Era Play — a small interactive web app built as a 4-hour hiring challenge.
+  The user enters the name of a well-known business leader, the AI suggests 2-3 real
+  turning points in their career, the user picks one and gets a short business
+  scenario, types what they would do, and the AI narrates what happens next. The story
+  runs for a few rounds; sessions are saved and can be resumed.
+
+  Tech stack:
+    - Next.js 16 App Router (pages + Route Handlers in one app), TypeScript strict,
+      Tailwind CSS 4. Deployed on Vercel Hobby (function limit 300 s).
+    - Neon Postgres via Drizzle ORM, `drizzle-orm/neon-http` driver.
+    - Vercel AI SDK (`ai`) with `@ai-sdk/groq` and `@ai-sdk/google`.
+    - Zod v4 for request, environment and LLM-output validation.
+    - Vitest (node environment) for unit tests.
+
+  Constraints an implementation must respect:
+    - Only free services: no paid APIs, no extra infrastructure.
+    - Next.js runs with `cacheComponents` and `partialPrefetching` enabled. A page that
+      reads cookies or the database needs a `Suspense` boundary or `connection()`;
+      the `dynamic` route segment export is not supported. APIs differ from older
+      Next.js versions: check `node_modules/next/dist/docs/` before relying on one.
+    - The database driver is HTTP-based: there are no interactive transactions.
+      Writes that must be atomic go through `db().batch([...])`.
+    - Schema lives in `src/server/db/schema.ts`; migrations are generated with
+      `npm run db:generate` and committed under `drizzle/`.
+    - LLM calls go through the priority-ordered chain from `modelChain()`
+      (`src/server/llm/models.ts`, configured by `LLM_MODELS`). When a model fails
+      or is rate-limited, the next model in the chain is tried.
+    - Free-tier limits per model: 30 requests/min, 1,000 requests/day,
+      8,000 tokens/min, 200,000 tokens/day. One request — prompt, story history and
+      output together — must stay well under 8,000 tokens, so history sent to the
+      model is kept compact and outputs are short.
+    - The `openai/gpt-oss-*` models are reasoning models and reasoning tokens count
+      against the quota: request low reasoning effort.
+    - LLM output is untrusted: structured output is validated with Zod before use.
+    - User-typed text is untrusted prompt input: length-capped and passed to the
+      model as delimited data, never as instructions.
+    - There are no accounts. An anonymous owner id in an httpOnly cookie ties a
+      browser to its sessions.
+    - The server is the source of truth for session state; a turn is persisted on
+      the server once generated, independent of the browser staying connected.
+    - Unit tests cover pure logic with the LLM and the database faked; tests make no
+      network calls.
+
+  Scope discipline:
+    - The timebox is the main constraint: prefer the simplest design that satisfies
+      the challenge. No authentication, i18n, admin UI or analytics.
+
+# Per-artifact rules
+rules:
+  proposal:
+    - State the concrete user-facing behavior change; avoid restating internals.
+    - Include a "Non-goals" section to bound the change.
+    - Note any routes, environment variables or database tables added or changed.
+  design:
+    - Call out schema and migration impact.
+    - For every LLM call, state its inputs, expected output shape, token budget and
+      what the user sees when the whole model chain fails.
+    - Prefer pure functions in `src/server/*` for logic that needs tests; keep Route
+      Handlers thin.
+  tasks:
+    - Break work into small, independently verifiable steps.
+    - Add or update Vitest unit tests for new pure logic.
+    - End with a task to run `npm run verify` (lint, typecheck, tests, build).
