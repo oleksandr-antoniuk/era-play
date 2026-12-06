@@ -7,13 +7,17 @@ Produces the AI-written content of a story — the turning points offered for a 
 ## ADDED Requirements
 
 ### Requirement: Turning points for a recognized leader
-Given a leader name typed by the visitor, the system SHALL instruct the model to return the leader's canonical name, a short role, and two or three widely documented turning points from that leader's career, each with a title, a year and a one-sentence summary, and SHALL return the model's validated answer as the result. The result SHALL identify the model that produced it and the input and output token counts. Whether the name and the turning points are factually correct depends on the model; it is checked by the manual smoke run, not by the system.
+Given a leader name typed by the visitor, the system SHALL instruct the model to return the leader's canonical name, a short role, and two or three widely documented turning points from that leader's career, each with a title, a year and a one-sentence summary, all written in English whatever language the name was typed in, and SHALL return the model's validated answer as the result. The result SHALL identify the model that produced it and the input and output token counts. Whether the name and the turning points are factually correct depends on the model; it is checked by the manual smoke run, not by the system.
 
 #### Scenario: Well-known leader
 - **WHEN** turning points are requested for "tim cook" and the model answers with a recognized leader "Tim Cook", a role and two turning points
 - **THEN** the result is marked recognized, with the name "Tim Cook", that role and those two turning points
 - **AND** each turning point has a title, a year and a summary
 - **AND** the instructions sent to the model ask for the canonical name and for widely documented events
+
+#### Scenario: Name typed in another script
+- **WHEN** turning points are requested for "Илон Маск"
+- **THEN** the instructions sent to the model require the canonical name, role, titles and summaries in English
 
 ### Requirement: Unrecognized names are a valid answer
 When the model answers that the name is not a recognizable real business leader, the system SHALL return a "not recognized" result with no leader data. This is a successful answer: it SHALL NOT be reported as an error and SHALL NOT cause further models to be tried.

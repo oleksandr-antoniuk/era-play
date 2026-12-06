@@ -31,3 +31,4 @@ Rejected by the owner. Only the owner adds rows here.
 | round | finding | file | why rejected |
 |-------|---------|------|--------------|
 | 1 | R1-01: the 6,000-token bound does not cover non-English narratives the validation accepts | specs/story-generation/spec.md | Owner decision: the bound covers English narratives only; a byte limit or smaller limits are not wanted, and the risk of a non-English narrative exceeding it is accepted within the 2,000-token headroom. |
+| 2 | R2-01: the language of the turning points answer is not specified | specs/story-generation/spec.md | Owner decision: the turning points answer (canonical name, role, titles, summaries) is in English whatever the language of the typed name. This is an instruction to the model, not validated; the size bound keeps those fields at 3 bytes per character. |
