@@ -62,7 +62,8 @@ _To be written._
 
 **Game sessions manual pass, 2026-12-06** (`npm run dev` against Neon, `curl` with cookie jars, real model chain).
 
-- **Create:** an unknown name gave 422 with no cookie; `leaderName=Tim` gave 400; a list without a cookie gave an empty list; "Tim Cook" gave 201 with `era_owner` set (HttpOnly, `SameSite=Lax`, one year) and three turning points; a second create with the jar gave 201 with no `Set-Cookie`; `era_owner=not-a-uuid` gave 201 with a new UUID cookie, and reading a story with it gave 404.
+- **Create:** an unknown name gave 422 with no cookie; `leaderName=Tim` gave 400; a list without a cookie gave an empty list with no `Set-Cookie`; "Tim Cook" gave 201 with `era_owner` set (HttpOnly, `SameSite=Lax`, one year) and three turning points; a second create with the jar gave 201 with no `Set-Cookie`; `era_owner=not-a-uuid` gave 201 with a new UUID cookie, and reading a story with it gave 404.
+- **List:** after a create for "Satya Nadella", a list with that owner's jar gave 200 with exactly that story (`choosing`, `updatedAt` set) and no `Set-Cookie`, so the owner-filtered list query ran against Neon.
 - **Play:** choose gave `active` with turn 0; the same choice again returned the story, another index gave 409; the three decisions ended in `finished` with four turns; resending a decision gave 200 with no new turn; a decision on the finished story gave 409; reading mid-story returned the turns with the recorded decision; a browser without the cookie got 404.
 - **Race:** two different decisions for the same turn sent in parallel gave one 200 and one 409, and the story held exactly one next turn.
 

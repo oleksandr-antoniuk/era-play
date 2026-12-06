@@ -30,7 +30,7 @@ Constraints that shape this design:
 ```
 src/server/db/schema.ts        sessions, turns
 src/server/sessions/rules.ts   pure: request schemas, planChoice, planDecision, DTO mappers, limits
-src/server/sessions/owner.ts   owner cookie: read (UUID check), issue
+src/server/sessions/owner.ts   owner cookie: read (UUID check), issue, setOwnerCookie(ownerId, requestUrl)
 src/server/sessions/store.ts   data access on db(): the SessionStore interface and its Drizzle implementation
 src/server/sessions/service.ts createSession, listSessions, getSession, chooseTurningPoint, submitDecision
 src/server/http/errors.ts      ApiError, error codes → status, toErrorResponse(error)
@@ -76,7 +76,7 @@ Migration: `npm run db:generate` creates `drizzle/0000_*.sql` (committed); `npm 
 
 - `readOwnerId(): Promise<string | null>` — `(await cookies()).get("era_owner")`, returned only if it matches the UUID pattern (`z.uuid()`), else `null`.
 - `issueOwnerId(): string` — `crypto.randomUUID()`.
-- `setOwnerCookie(id, secure)` — `HttpOnly`, `SameSite=Lax`, `Path=/`, `maxAge` 31,536,000. `secure` comes from `new URL(request.url).protocol === "https:"`, so `next dev` on plain HTTP works in every browser without reading `NODE_ENV`.
+- `setOwnerCookie(ownerId, requestUrl)` — `HttpOnly`, `SameSite=Lax`, `Path=/`, `maxAge` 31,536,000, built by `ownerCookieOptions(requestUrl)`. The route passes `request.url`; `ownerCookieOptions` derives `secure` as `new URL(requestUrl).protocol === "https:"`, so `next dev` on plain HTTP works in every browser without reading `NODE_ENV`.
 
 `POST /api/sessions` uses `readOwnerId() ?? issueOwnerId()` and sets the cookie only when the id was newly issued and the service returned a stored story. Other routes with `null` owner: list returns `[]` without a query; the others return 404 without a query.
 
@@ -113,7 +113,7 @@ The race guard is the turns primary key: two writers of the same action both try
 
 ### 6. Rate limit
 
-`createSession` validates the body first (400), then counts the owner's sessions with `created_at > now - 24h` before calling the model; at 10 or more it throws `ApiError("rate_limited")`. The count and the insert are separate statements, so two simultaneous creations at 9 can both pass; that bounds the overshoot at the number of parallel requests, accepted. A newly issued owner id skips the count (it has no stories).
+`createSession` validates the body first (400), then counts the owner's sessions with `created_at > now - 24h` before calling the model; at 10 or more it throws `ApiError("rate_limited")`. The count and the insert are separate statements, so two simultaneous creations at 9 can both pass; that bounds the overshoot at the number of parallel requests, accepted.
 
 ### 7. LLM calls
 
