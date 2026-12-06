@@ -38,6 +38,17 @@ export function isUniqueViolation(error: unknown): boolean {
   return false;
 }
 
+/** Groups the rows of a session left-joined to its turns, ordered by turn index. */
+export function toStoredStory(
+  rows: { session: SessionRow; turn: TurnRow | null }[],
+): StoredStory | null {
+  if (rows.length === 0) return null;
+  return {
+    session: rows[0].session,
+    turns: rows.flatMap(({ turn }) => (turn ? [turn] : [])),
+  };
+}
+
 async function write(run: () => Promise<unknown>): Promise<WriteResult> {
   try {
     await run();
@@ -82,18 +93,15 @@ export const drizzleSessionStore: SessionStore = {
       .limit(limit);
   },
 
+  // One statement, so the session and its turns come from the same snapshot.
   async findForOwner(ownerId, id) {
-    const [session] = await db()
-      .select()
+    const rows = await db()
+      .select({ session: sessions, turn: turns })
       .from(sessions)
-      .where(and(eq(sessions.id, id), eq(sessions.ownerId, ownerId)));
-    if (!session) return null;
-    const storedTurns = await db()
-      .select()
-      .from(turns)
-      .where(eq(turns.sessionId, id))
+      .leftJoin(turns, eq(turns.sessionId, sessions.id))
+      .where(and(eq(sessions.id, id), eq(sessions.ownerId, ownerId)))
       .orderBy(turns.idx);
-    return { session, turns: storedTurns };
+    return toStoredStory(rows);
   },
 
   startStory(sessionId, pointIndex, opening, now) {
