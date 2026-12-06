@@ -70,8 +70,6 @@ turns
 
 Migration: `npm run db:generate` creates `drizzle/0000_*.sql` (committed); `npm run db:migrate` applies it to the Neon database from `.env.local`. This is the first migration, so there is nothing to migrate from and rollback is dropping both tables.
 
-The spec document says 2-3 turning points; `story-generation` accepts 1-3, and storage follows the generator. `docs/spec.md` is updated.
-
 ### 3. Owner cookie
 
 `owner.ts`:
@@ -109,13 +107,13 @@ The service reads the story, plans, calls the generator (outside any transaction
 | Choose | `update sessions set status='active', chosen_point_index, updated_at where id and status='choosing'`; `insert turns (idx 0)` |
 | Decision | `update turns set decision where session_id, idx and decision is null`; `insert turns (idx + 1)`; `update sessions set updated_at[, status='finished']` |
 
-The race guard is the turns primary key: two writers of the same action both try to insert the same `(session_id, idx)`, the second batch fails with Postgres `23505` and rolls back entirely, including its update. The store's write methods return `"stored" | "lost_race"`, detecting `23505` by walking the error's `cause` chain (batch errors come from the Neon driver directly; single queries are wrapped in Drizzle's `DrizzleQueryError`). On `"lost_race"` the service re-reads the story and re-plans: the same choice or decision now plans `current` (200), a different one `conflict` (409).
+The race guard is the turns primary key: two writers of the same action both try to insert the same `(session_id, idx)`, the second batch fails with Postgres `23505` and rolls back entirely, including its update. The store's write methods return `"stored" | "lost_race"`, detecting `23505` by walking the error's `cause` chain (batch errors come from the Neon driver directly; single queries are wrapped in Drizzle's `DrizzleQueryError`). On `"lost_race"` the service re-reads the story and re-plans once: the same choice or decision now plans `current` (200), a different one `conflict` (409). A re-plan that still returns `generate` is an internal error (`500 internal`): no second model call, no second write, no retry loop.
 
 *Alternative considered:* `select … for update` or an advisory lock to avoid the duplicate model call. Not available without interactive transactions, and a duplicate call costs at most one request of quota.
 
 ### 6. Rate limit
 
-`createSession` counts the owner's sessions with `created_at > now - 24h` before calling the model; at 10 or more it throws `ApiError("rate_limited")`. The count and the insert are separate statements, so two simultaneous creations at 9 can both pass; that bounds the overshoot at the number of parallel requests, accepted. A newly issued owner id skips the count (it has no stories).
+`createSession` validates the body first (400), then counts the owner's sessions with `created_at > now - 24h` before calling the model; at 10 or more it throws `ApiError("rate_limited")`. The count and the insert are separate statements, so two simultaneous creations at 9 can both pass; that bounds the overshoot at the number of parallel requests, accepted. A newly issued owner id skips the count (it has no stories).
 
 ### 7. LLM calls
 
@@ -143,7 +141,7 @@ A `StoryInputError` from a generator here means stored data broke a limit (the r
 export async function POST(request: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await ctx.params;
-    const body = await readJson(request);           // ApiError("invalid_input") on bad JSON
+    const body = await readJson(request);           // undefined on bad JSON; the service rejects it
     const owner = await readOwnerId();
     return Response.json(await chooseTurningPoint(owner, id, body));
   } catch (error) {
@@ -152,7 +150,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
 }
 ```
 
-Body schemas are applied in the service (it already owns the rules), so a handler does not know them. A non-UUID `id` is rejected in the service as `not_found` before any query, because Postgres would otherwise raise a cast error (500).
+Body schemas are applied in the service (it already owns the rules), so a handler does not know them. `readJson` returns `undefined` for a body that is not JSON, which fails the body schema, so the service alone fixes the check order from the spec: for story actions the id and owner lookup (404) runs before body validation (400), then the plan (409/200); for creation, body validation (400) runs before the rate-limit count (429). A non-UUID `id` is rejected in the service as `not_found` before any query, because Postgres would otherwise raise a cast error (500).
 
 DTO mappers (`toStoryDto`, `toSummaryDto`) live in `rules.ts` as pure functions; they emit ISO timestamps and drop `model`.
 

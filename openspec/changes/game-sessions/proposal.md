@@ -9,7 +9,7 @@ The story generators from `story-generation` exist but nothing can call them: th
 - Store stories in Postgres: a `sessions` table (leader, turning points, chosen point, status) and a `turns` table (narrator text, the visitor's decision, the model that wrote it).
 - Give each browser an anonymous identity: an httpOnly cookie with a random owner id, set when the browser creates its first story. A story is visible only to the browser that owns it; to anyone else it does not exist.
 - Enforce the game rules on the server: a story moves `choosing → active → finished`, has exactly three decisions, and an action that does not fit the current state is refused.
-- Make every action safe to repeat: choosing the same turning point again, or resending the decision already recorded for a turn, returns the current story without calling a model.
+- Make choosing and deciding safe to repeat: choosing the same turning point again, or resending the decision already recorded for a turn, returns the current story without calling a model.
 - Add five JSON endpoints: create a story from a leader name, list the browser's stories, read one story, choose a turning point, submit a decision.
 - Report every failure with a stable error code: invalid input, not found, conflict, unknown leader, rate limited (more than 10 new stories in 24 hours), narrator unavailable. A failed model call saves nothing, so the visitor can retry the same action.
 
@@ -41,4 +41,4 @@ None. (`story-generation` and `llm-fallback` are used as specified.)
 - **Cookie (new):** `era_owner`, httpOnly, `SameSite=Lax`, one year.
 - **Environment variables:** none added; `DATABASE_URL` becomes required for these routes.
 - **Code:** `src/server/db/schema.ts` filled in; new `src/server/sessions/` (rules, owner cookie, data access, service) and `src/server/http/` (error responses) with unit tests; thin Route Handlers under `src/app/api/sessions/`.
-- **Docs:** `docs/spec.md` sections 5 and 7 aligned with this change (1-3 turning points, the `internal` error code); layout in `CLAUDE.md` and `README.md`.
+- **Docs:** `docs/spec.md` section 7 aligned with this change (the `rate_limited` rule, the `internal` error code, non-UUID ids); layout in `CLAUDE.md` and `README.md`.

@@ -1,0 +1,16 @@
+# Spec review: game-sessions, round 1
+
+| severity | spec file:line | issue | why it will bite during implementation | suggested resolution |
+| --- | --- | --- | --- | --- |
+| major | specs/game-sessions/spec.md:80 | Out-of-range `pointIndex` on a story past `choosing`: "Repeating a choice is safe" says "any other index" gets 409. design.md decision 4 (line 100) and task 2.2 say 400 in every status. | Code built from the spec returns 409; the planned tests expect 400. | Make the 400 range check hold in every status, change the wording to "any other valid index → 409", and add a scenario: index 5 on an active story gets 400. |
+| minor | specs/game-sessions/spec.md:91 | The spec does not validate `turnIndex` (missing, negative, fractional or string). The design and task 2.1 treat it as a non-negative integer and return 400. | `-1` could go down the "past the last turn" 409 path. | Add "`turnIndex` SHALL be a non-negative integer, else 400" and a scenario for it. |
+| minor | specs/game-sessions/spec.md:18 | The spec never states the leader-name limits (2-80 characters after trimming). | The behaviour at the 80-character upper bound is unspecified. | State the limit and the 400 response. |
+| minor | specs/game-sessions/spec.md:157 | The order of checks is unstated when a request fails several at once: 404 vs 400 (`/sessions/123/choose` with `{}`), and 400 vs 429 for a short name from an owner at the limit. | Implementations return different codes, and tests that pin one order fail against the other. | State the order: id/owner (404) → body (400) → state (409/200); for creation, name (400) → rate limit (429). |
+| minor | design.md:112 | The behaviour is unspecified when the re-plan after `lost_race` returns `generate` again, or a second `lost_race` occurs. | Either an extra model call or an unbounded loop, or a 500. | Declare it an internal error: no second model call and no loop. |
+| minor | proposal.md:12 | The proposal says "every action safe to repeat", but creation is not idempotent. | `play-ui` may rely on it and skip guarding against a double submit. | Narrow the wording to choosing and deciding. |
+| minor | design.md:73 | The design claims `docs/spec.md` says 2-3 turning points. It already says 1-3 (docs/spec.md:14, 53). The section 7 `rate_limited` row (docs/spec.md:95) is the doc wording that actually needs changing. | Task 5.3 includes an edit that does nothing and misses the edit that is needed. | Drop the 1-3 item from task 5.3 and the proposal, and name the `rate_limited` row instead. |
+| minor | tasks.md:38 | These cookie cases are verified nowhere: a returning browser gets no Set-Cookie, a tampered cookie is replaced on create and gives 404 on read, and listing sets no cookie. | A handler with wrong cookie behaviour passes every listed check. | Add these cases to the 6.2 curl pass, or make the cookie decision a pure function tested in 3.2. |
+
+## Verdict
+
+**Another pass.** One major finding blocks implementation: the spec contradicts the design on whether an out-of-range choice on an active or finished story returns 400 or 409. The rest are minor gaps in input validation, check order and test coverage, and the design and tasks already imply most of the answers. None needs an owner decision. There is no baseline (`openspec/specs/` is empty), so there is nothing for the delta to conflict with.

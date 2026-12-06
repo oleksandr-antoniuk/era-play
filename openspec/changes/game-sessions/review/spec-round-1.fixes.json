@@ -1,0 +1,13 @@
+{
+  "round": 1,
+  "results": [
+    { "id": "R1-01", "status": "fixed", "files": ["specs/game-sessions/spec.md"], "note": "Choose: range check applies in every status and runs before the state checks; Repeating a choice: 'any other valid index'; new scenario 'Invalid index after choosing' (index 5 on active → 400). Tasks 2.2 already covered it." },
+    { "id": "R1-02", "status": "fixed", "files": ["specs/game-sessions/spec.md", "tasks.md"], "note": "Submit a decision: turnIndex must be a non-negative integer, else 400; scenario 'Negative turn index'; task 4.5 tests turnIndex -1 with no generator call." },
+    { "id": "R1-03", "status": "fixed", "files": ["specs/game-sessions/spec.md"], "note": "Create: leaderName 2-80 characters after trimming, else 400 with no model call (typedNameSchema, src/server/story/rules.ts TYPED_NAME_MIN=2, LEADER_NAME_MAX=80)." },
+    { "id": "R1-04", "status": "fixed", "files": ["specs/game-sessions/spec.md", "design.md", "tasks.md"], "note": "Errors have one shape: check order stated (story actions: 404 → 400 → state; creation: 400 → 429), two scenarios added. design.md 6 and 8: readJson returns undefined on bad JSON so the service owns the order; tasks 3.1, 4.3, 4.4 updated." },
+    { "id": "R1-05", "status": "fixed", "files": ["design.md", "tasks.md"], "note": "design.md 5: re-plan once after lost_race; a re-plan that still returns generate is 500 internal, no second model call or write, no loop; task 4.5 tests it." },
+    { "id": "R1-06", "status": "fixed", "files": ["proposal.md", "specs/game-sessions/spec.md"], "note": "Proposal: 'Make choosing and deciding safe to repeat'; Create requirement states creation is not deduplicated." },
+    { "id": "R1-07", "status": "fixed", "files": ["design.md", "proposal.md", "tasks.md"], "note": "Removed the 2-3 turning points claim (docs/spec.md already says 1-3 in sections 2, 5, 8); proposal Impact and task 5.3 now name the section 7 rate_limited row." },
+    { "id": "R1-08", "status": "fixed", "files": ["tasks.md"], "note": "Task 6.2 adds: create with existing jar (no Set-Cookie), create with era_owner=not-a-uuid (new UUID cookie), read by id with tampered cookie (404), list without cookie (no Set-Cookie). Secure flag stays covered by the options builder test in 3.2." }
+  ]
+}

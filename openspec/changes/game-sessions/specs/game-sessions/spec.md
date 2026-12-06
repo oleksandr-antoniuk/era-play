@@ -15,7 +15,7 @@ Every endpoint that returns a story SHALL return the full story as JSON: `id`, `
 - **AND** no field names a model or token count
 
 ### Requirement: Create a story from a leader name
-`POST /api/sessions` with `{ "leaderName": string }` SHALL request turning points for the trimmed name. When the leader is recognized, the system SHALL store a new story in status `choosing` with the canonical name, role and the 1-3 turning points returned, and respond `201` with the story. The story has no turns yet.
+`POST /api/sessions` with `{ "leaderName": string }` SHALL request turning points for the trimmed name. `leaderName` SHALL be 2-80 characters after trimming, otherwise `400 invalid_input` with no model call. When the leader is recognized, the system SHALL store a new story in status `choosing` with the canonical name, role and the 1-3 turning points returned, and respond `201` with the story. The story has no turns yet. Creation is not deduplicated: each successful request stores a new story.
 
 #### Scenario: Recognized leader
 - **WHEN** a visitor posts `{ "leaderName": "  tim cook " }` and the model recognizes Tim Cook with two turning points
@@ -65,7 +65,7 @@ Before calling a model, the system SHALL refuse to create a story with `429 rate
 - **THEN** the response is `404` with code `not_found`
 
 ### Requirement: Choose a turning point
-`POST /api/sessions/[id]/choose` with `{ "pointIndex": integer }` on a story in `choosing` SHALL write the opening scenario for that turning point, store it as turn 0, record the chosen index, set the status to `active` and respond `200` with the story. An index that is not an integer, or not the index of one of the story's turning points, SHALL get `400 invalid_input`.
+`POST /api/sessions/[id]/choose` with `{ "pointIndex": integer }` on a story in `choosing` SHALL write the opening scenario for that turning point, store it as turn 0, record the chosen index, set the status to `active` and respond `200` with the story. In every status, an index that is not an integer, or is outside `0..turningPoints.length-1`, SHALL get `400 invalid_input` with no model call; this check runs before the state checks.
 
 #### Scenario: First choice
 - **WHEN** the owner chooses index 1 on a story in `choosing` with two turning points
@@ -77,7 +77,7 @@ Before calling a model, the system SHALL refuse to create a story with `429 rate
 - **THEN** the response is `400` with code `invalid_input` and no model is called
 
 ### Requirement: Repeating a choice is safe
-On a story that is no longer `choosing`, a choice of the index already recorded SHALL return `200` with the current story without calling a model or changing it. A choice of any other index SHALL get `409 conflict`.
+On a story that is no longer `choosing`, a choice of the index already recorded SHALL return `200` with the current story without calling a model or changing it. A choice of any other valid index SHALL get `409 conflict`.
 
 #### Scenario: Double click
 - **WHEN** the owner chooses index 0 again on a story that is `active` with `chosenPointIndex: 0`
@@ -87,8 +87,12 @@ On a story that is no longer `choosing`, a choice of the index already recorded 
 - **WHEN** the owner chooses index 1 on a story that is `active` with `chosenPointIndex: 0`
 - **THEN** the response is `409` with code `conflict`
 
+#### Scenario: Invalid index after choosing
+- **WHEN** the owner chooses index 5 on a story that is `active` with two turning points
+- **THEN** the response is `400` with code `invalid_input` and no model is called
+
 ### Requirement: Submit a decision
-`POST /api/sessions/[id]/decisions` with `{ "turnIndex": integer, "decision": string }` on an `active` story whose last turn has index `turnIndex` and no decision SHALL record the trimmed decision on that turn, write the next turn from the whole story so far, store it, and respond `200` with the story. A decision SHALL be 1-600 characters after trimming, otherwise `400 invalid_input`.
+`POST /api/sessions/[id]/decisions` with `{ "turnIndex": integer, "decision": string }` on an `active` story whose last turn has index `turnIndex` and no decision SHALL record the trimmed decision on that turn, write the next turn from the whole story so far, store it, and respond `200` with the story. `turnIndex` SHALL be a non-negative integer, otherwise `400 invalid_input`. A decision SHALL be 1-600 characters after trimming, otherwise `400 invalid_input`.
 
 #### Scenario: First decision
 - **WHEN** the owner submits `{ "turnIndex": 0, "decision": "Cut the product line to four" }` on an `active` story with one turn
@@ -97,6 +101,10 @@ On a story that is no longer `choosing`, a choice of the index already recorded 
 
 #### Scenario: Empty decision
 - **WHEN** the owner submits a decision of only spaces
+- **THEN** the response is `400` with code `invalid_input` and no model is called
+
+#### Scenario: Negative turn index
+- **WHEN** the owner submits `{ "turnIndex": -1, "decision": "Cut the product line to four" }`
 - **THEN** the response is `400` with code `invalid_input` and no model is called
 
 ### Requirement: The third decision ends the story
@@ -156,6 +164,8 @@ When two requests advance the same story at once, at most one SHALL be stored. T
 ### Requirement: Errors have one shape
 Every error response SHALL have the body `{ "error": { "code", "message" } }`, with `message` a short English sentence for people. The codes and statuses SHALL be: `invalid_input` 400 (body not JSON or fails validation), `not_found` 404, `conflict` 409, `unknown_leader` 422, `rate_limited` 429, `llm_unavailable` 503, and `internal` 500 for anything unexpected. A 500 SHALL NOT reveal error details.
 
+When a request fails more than one check, the first failing check in this order SHALL decide the response. For an action on a story by id: (1) an id that is not a UUID, or a story that does not exist or belongs to another owner or to no owner → `404 not_found`; (2) a body that is not JSON or fails validation → `400 invalid_input`; (3) the state rules → `409 conflict` or `200` with the current story. For creation: (1) a body that is not JSON or fails validation → `400 invalid_input`; (2) the rate limit → `429 rate_limited`.
+
 #### Scenario: Body is not JSON
 - **WHEN** a request to create a story has the body `leaderName=Tim`
 - **THEN** the response is `400` with `{ "error": { "code": "invalid_input", "message": … } }`
@@ -163,6 +173,14 @@ Every error response SHALL have the body `{ "error": { "code", "message" } }`, w
 #### Scenario: Leader name too short
 - **WHEN** a visitor posts `{ "leaderName": "T" }`
 - **THEN** the response is `400` with code `invalid_input` and no model is called
+
+#### Scenario: Invalid body on a missing story
+- **WHEN** a request posts `{}` to `/api/sessions/123/choose`
+- **THEN** the response is `404` with code `not_found`
+
+#### Scenario: Invalid name at the rate limit
+- **WHEN** an owner who created 10 stories in the last 24 hours posts `{ "leaderName": "T" }`
+- **THEN** the response is `400` with code `invalid_input`
 
 #### Scenario: Unexpected failure
 - **WHEN** the database rejects a query
