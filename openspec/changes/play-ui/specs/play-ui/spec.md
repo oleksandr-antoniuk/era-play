@@ -46,7 +46,7 @@ Below the input the home page SHALL list the stories the API returns for this br
 - **THEN** only the title, the introduction and the name input are shown
 
 ### Requirement: Story list load is visible and retryable
-While the story list is loading the home page SHALL say so in the list's place. When loading fails it SHALL show a message and a retry control there that loads the list again. The name input SHALL stay usable in both cases.
+While the story list is loading and no list is on screen the home page SHALL say so in the list's place. When the home page is shown again it SHALL load the list again, keeping a list it already shows until the response replaces it. When loading fails it SHALL show a message and a retry control there that loads the list again. The name input SHALL stay usable in both cases.
 
 #### Scenario: List fails to load
 - **WHEN** the list request fails with a network error
@@ -58,7 +58,7 @@ While the story list is loading the home page SHALL say so in the list's place. 
 - **THEN** the stories are listed and the message is gone
 
 ### Requirement: Story page shows the story as the server has it
-The story page (`/s/<id>`) SHALL load the story from the API on every open and draw it from the response, so a reload or a visit from the home list resumes the story where it stopped. Above the story it SHALL show the leader's name and role and a link to the home page. While loading it SHALL say so; when loading fails for a reason other than "not found" it SHALL show a message and a retry control that loads the story again.
+The story page (`/s/<id>`) SHALL load the story from the API on every open and draw it from the response, so a reload or a visit from the home list resumes the story where it stopped. Above the story it SHALL show the leader's name and role and a link to the home page. While loading a story it does not show yet, it SHALL say so; when the visitor comes back to the page it SHALL load the story again, keeping a story it already shows until the response replaces it. When loading fails for a reason other than "not found" it SHALL show a message and a retry control that loads the story again.
 
 #### Scenario: Reload mid-story
 - **WHEN** a visitor reloads the page of an `active` story with two turns and one decision
@@ -130,6 +130,14 @@ From sending a create, choose or decision request until its response, the page S
 - **WHEN** a visitor clicks a turning point card twice in a row
 - **THEN** one choose request is sent
 
+### Requirement: A response for a page the visitor left is dropped
+When a create, choose or decision response arrives after the visitor left the page that sent it, that page SHALL NOT navigate and SHALL NOT show a message or pending state for it when the visitor comes back. A story created this way SHALL appear only in the home list; a choose or decision stored this way appears when the story page loads the story again.
+
+#### Scenario: Opening a listed story while a story is being created
+- **WHEN** a visitor submits a name, opens a story from the list before the response arrives, and the create then succeeds
+- **THEN** the browser stays on the story the visitor opened
+- **AND** going Back to the home page shows an empty, usable name input with no status or message, and the new story in the list
+
 ### Requirement: Failures that may pass on a retry
 When a create, choose or decision request fails with `llm_unavailable` or `internal`, or gets no API error at all (network failure or a response that is not the API's JSON), the page SHALL show a message next to the control that sent it and a retry control, and SHALL leave that control usable again. The retry control SHALL send the request that failed with the same body, even when the visitor has edited the typed text since.
 
@@ -158,7 +166,7 @@ When a create request fails with `unknown_leader`, `invalid_input` or `rate_limi
 - **THEN** the API's message is shown next to the input with no retry control
 
 ### Requirement: Conflict shows the current story
-When a choose or decision request fails with `conflict`, the story page SHALL load the story again and show it as the server now has it, with a notice that the story has moved on. The page SHALL say the story is loading until that load answers. The notice SHALL stay until the next successful choose or decision, or until the visitor leaves the page. When that load fails, the rules for a failed story load apply.
+When a choose or decision request fails with `conflict`, the story page SHALL load the story again and show it as the server now has it, with a notice that the story has moved on. The page SHALL say the story is loading until that load answers. The notice SHALL stay until the next successful choose or decision, or until the visitor leaves the page. When that load fails, the rules for a failed story load apply, and a successful retry of it still shows the notice.
 
 #### Scenario: Story advanced in another tab
 - **WHEN** a visitor submits a decision for a turn that another tab already answered differently
@@ -194,7 +202,7 @@ Narrator text, decisions, leader names and roles, and turning point fields SHALL
 - **THEN** the page shows two paragraphs
 
 ### Requirement: Pages work on a phone
-Both pages SHALL be usable at a viewport 360 px wide: no horizontal scrolling, all text readable without zooming, and every control reachable and operable by touch.
+Both pages SHALL be usable at a viewport 360 px wide: no horizontal scrolling, story text and form controls at least 16 px and no text below 14 px (so text is readable and a focused control does not zoom the page), and every control reachable and operable by touch.
 
 #### Scenario: Story page on a narrow screen
 - **WHEN** an `active` story is opened at a 360 px wide viewport

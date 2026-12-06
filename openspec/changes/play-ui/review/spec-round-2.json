@@ -1,0 +1,132 @@
+{
+  "change": "play-ui",
+  "round": 2,
+  "verdict": "another-pass",
+  "findings": [
+    {
+      "id": "R2-01",
+      "severity": "major",
+      "check": 3,
+      "file": "specs/play-ui/spec.md",
+      "line": 20,
+      "anchor": "Requirement: Start a story from the home page / Scenario: Returning to the home page",
+      "issue": "Nothing specifies what happens when a create, choose or decision response arrives after the visitor has left the page that sent it. Activity keeps the hidden page mounted, so the promise still resolves into it. The story-list links are not disabled while a create is pending, and that request can wait 15 s per model. A visitor who opens another story from the list meanwhile is then moved by the late success's `router.push(\"/s/\" + newId)` away from the page they chose. A late failure is stored after the hide cleanup already called `reset()`, so on Back the page shows it. That contradicts \"no pending status or earlier message is shown\" (line 22), \"A message SHALL disappear when the visitor ... leaves the page\" (line 168) and the \"Returning to a story page\" scenario (line 71). Design decisions 7 and 8 guard only the story load against stale responses (\"a stale response ... is ignored\"), not the actions run through `useRequest`.",
+      "impact": "Implementers will differ: one leaves the late `router.push` alone (the visitor is hijacked mid-reading), another drops it. A failure message from a request the visitor walked away from shows up on return, which the spec's return scenarios forbid.",
+      "resolution": "Add a requirement (or a scenario under \"Start a story from the home page\" and \"Returning to a story page\"): an action response that arrives while its page is hidden does not navigate and does not show a message; a created story only appears in the list. Make design decision 7 match: `useRequest` drops the outcome of a request whose page was hidden after it was sent, for example with a generation counter bumped in `reset()`, which already runs on hide. A success on the story page may still update the story, because the re-show load replaces it anyway. Add a manual step to task 3.1: start a create, open a listed story before it answers, and see that the browser stays there.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": [
+        "era-play:src/server/llm/fallback.ts:12",
+        "era-play:next.config.ts:5"
+      ]
+    },
+    {
+      "id": "R2-02",
+      "severity": "minor",
+      "check": 7,
+      "file": "specs/play-ui/spec.md",
+      "line": 61,
+      "anchor": "Requirement: Story page shows the story as the server has it",
+      "issue": "The spec says \"While loading it SHALL say so\" without exception. Design decision 8 says that \"a page shown again keeps the previous story on screen until the new response replaces it\", with no loading indication. That is the load the scenario \"Returning to a story page\" requires. Design decision 7 does the same for the home list (\"the previous list stays on screen until it answers\") against \"While the story list is loading the home page SHALL say so\" (line 49).",
+      "impact": "An implementer working from the spec shows \"Loading the story…\" on every re-show. One working from the design shows nothing. Task 4.4's check against the spec cannot pass for the design's behaviour.",
+      "resolution": "Narrow both SHALLs to the first load and to a load after a retry or conflict, and state that a page shown again keeps the previous content until the new response replaces it. The design already picks this, and it follows from the `set-state-in-effect` constraint in the brief.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    },
+    {
+      "id": "R2-03",
+      "severity": "minor",
+      "check": 3,
+      "file": "specs/play-ui/spec.md",
+      "line": 71,
+      "anchor": "Requirement: Story page shows the story as the server has it / Scenario: Returning to a story page",
+      "issue": "When a story page is shown again, design decision 8 keeps the previous story on screen with the decision box enabled while the re-show `GET` is in flight. A visitor can submit a decision in that window. If the `GET` then answers after the decision's `200`, for example on a slow cold database, the effect's callback replaces the newer story with the older snapshot. The stale-response guard only covers effect cleanup, not a newer story from an action. Neither the spec nor the design orders the two responses.",
+      "impact": "The page draws a turn behind the server, with the decision box under an answered turn. The next submit gets `409` and a moved-on notice the visitor did not cause. The state heals itself, so the severity is minor.",
+      "resolution": "State in design decision 8 that a load response is ignored when an action has started since that load was sent (bump the same stale guard in `run`), or that actions stay disabled until the re-show load answers. Either choice satisfies the spec. Pick one so the implementation does not leave the race open.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    },
+    {
+      "id": "R2-04",
+      "severity": "minor",
+      "check": 6,
+      "file": "specs/play-ui/spec.md",
+      "line": 161,
+      "anchor": "Requirement: Conflict shows the current story",
+      "issue": "Design decision 8 \"records that the next loaded story is drawn with `movedOn`\", but no document gives that pending flag a lifetime. Two cases are open. (a) The conflict reload fails, and the visitor retries the load and it succeeds: is the notice shown? The spec only says \"the rules for a failed story load apply\". (b) The visitor leaves while the conflict reload is in flight: the hide cleanup clears `movedOn`, but it is not said to clear the pending record. The re-show load may then draw the notice, which the scenario \"Returning to a story page\" (line 71) forbids.",
+      "impact": "Implementers will differ on whether the notice appears after a retried load. A pending flag that survives the hide makes the return scenario fail now and then.",
+      "resolution": "Spec: after a failed conflict reload, a successful retry still shows the moved-on notice. Design decision 8: the hide cleanup clears both `movedOn` and the pending \"draw with movedOn\" record.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    },
+    {
+      "id": "R2-05",
+      "severity": "minor",
+      "check": 7,
+      "file": "specs/play-ui/spec.md",
+      "line": 168,
+      "anchor": "Requirement: Error messages come from the API",
+      "issue": "\"A message SHALL disappear when the visitor ... leaves the page\" applies to every message, and the scenario \"Returning to a story page\" names \"a failure message\". Design decision 8's hide cleanup clears only the action failure and `movedOn`. A failed story load (`{ kind: \"failed\" }`) and a failed list load stay. Design decision 7 even keeps the previous list on screen, error included, until the re-show request answers.",
+      "impact": "When the visitor returns to a page whose load had failed, the old failure message stays until the new load answers. That contradicts the spec's SHALL, and task 4.4 never checks this case, so the difference goes unnoticed.",
+      "resolution": "Either clear a load failure on hide too (set the story `Load` and the list state to loading in the layout-effect cleanup, which is not the effect body the lint rule rejects), or limit the spec sentence and scenario to action failures. The first matches the spec as written.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    },
+    {
+      "id": "R2-06",
+      "severity": "minor",
+      "check": 8,
+      "file": "tasks.md",
+      "line": 25,
+      "anchor": "4.4",
+      "issue": "Several spec scenarios have no verification step in any task. These are \"Daily limit\" (`429 rate_limited` on create, line 156), \"Story fails to load\" with its retry control (line 67), \"Waiting for the next turn\" (the pending state of the decision box and the narrator-writing message, line 125) and \"Returning to a story page\" after a failure message (task 4.4 checks only the notice). Tasks 3.1, 4.2, 4.4 and 6.2 build these behaviours but never observe them.",
+      "impact": "With no component tests, a scenario that no manual step checks ships unverified. The rate-limited path in particular cannot occur in normal use.",
+      "resolution": "Extend task 4.4: use a local override answering `POST /api/sessions` with `429` and the API body; block `GET /api/sessions/<id>` on a story page, then unblock and retry; watch the disabled box and the status text while a decision is pending; return to a page after a decision failure. Name each scenario it checks.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    },
+    {
+      "id": "R2-07",
+      "severity": "minor",
+      "check": 1,
+      "file": "specs/play-ui/spec.md",
+      "line": 197,
+      "anchor": "Requirement: Pages work on a phone",
+      "issue": "\"all text readable without zooming\" names no observation that can fail. Task 5.1 checks only the horizontal scrollbar and tapping, so this clause is never checked.",
+      "impact": "The clause cannot be verified as written.",
+      "resolution": "Make it observable, for example \"no text smaller than the default body size (16 px) and form controls at least 16 px, so mobile browsers do not zoom on focus\", and add that to task 5.1. Otherwise drop the clause.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    },
+    {
+      "id": "R2-08",
+      "severity": "nit",
+      "check": 7,
+      "file": "proposal.md",
+      "line": 11,
+      "anchor": "What Changes",
+      "issue": "The proposal says \"the 2-3 turning points as cards\". The server allows 1-3 turning points, and design Context says the page draws as many cards as the API returns.",
+      "impact": "None for the implementation. It is a stale fact that could mislead a later reader.",
+      "resolution": "Change it to \"the 1-3 turning points\" or to \"the turning points the API returns\".",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": [
+        "era-play:src/server/story/rules.ts:49"
+      ]
+    }
+  ]
+}

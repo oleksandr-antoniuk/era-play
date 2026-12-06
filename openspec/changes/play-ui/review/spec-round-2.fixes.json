@@ -1,0 +1,12 @@
+{
+  "round": 2,
+  "results": [
+    { "id": "R2-01", "status": "fixed", "files": ["specs/play-ui/spec.md", "design.md", "tasks.md"], "note": "New requirement 'A response for a page the visitor left is dropped' with scenario 'Opening a listed story while a story is being created'. Design decision 7: reset() clears pending, releases the guard and bumps a generation; a request settling under an older generation is ignored (no onSuccess, no failure). Tasks 2.2 and 3.1 updated, 3.1 has the manual step." },
+    { "id": "R2-02", "status": "fixed", "files": ["specs/play-ui/spec.md", "tasks.md"], "note": "Both loading SHALLs narrowed to 'no list/story on screen yet'; a page shown again reloads and keeps the content it shows until the response replaces it, as design decisions 7 and 8 already say. Task 3.2 re-worded." },
+    { "id": "R2-03", "status": "fixed", "files": ["design.md", "tasks.md"], "note": "Design decision 8: starting a choose or decision bumps a ref the load compares on arrival, so a load sent before the action is ignored. Task 4.2 names it." },
+    { "id": "R2-04", "status": "fixed", "files": ["specs/play-ui/spec.md", "design.md", "tasks.md"], "note": "Does not reverse R1-02 (notice lifetime 'until next successful action or leaving' kept); adds detail. Spec: a successful retry of a failed conflict reload still shows the notice. Design decision 8: the pending 'draw with movedOn' record lives until a load succeeds and the hide cleanup clears it. Task 4.2 updated." },
+    { "id": "R2-05", "status": "fixed", "files": ["design.md", "tasks.md"], "note": "Kept the spec as written. Design: the story page's hide cleanup turns a failed Load into loading; the story list's own useLayoutEffect cleanup turns a failed list state into loading. Tasks 3.2, 4.2, 4.4 updated and check it." },
+    { "id": "R2-06", "status": "fixed", "files": ["tasks.md"], "note": "Task 3.1 checks 'Daily limit' with a local 429 override; task 4.4 checks 'Waiting for the next turn', 'Story fails to load' with Block request URL and retry, and 'Returning to a story page' after a decision failure and a failed load, each named." },
+    { "id": "R2-07", "status": "fixed", "files": ["specs/play-ui/spec.md", "tasks.md"], "note": "Clause made observable: story text and form controls at least 16 px, no text below 14 px; task 5.1 checks computed styles." }
+  ]
+}
