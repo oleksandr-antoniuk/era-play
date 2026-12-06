@@ -32,7 +32,9 @@ src/server/llm/          model chain: `parseModelChain` (pure), `modelChain()` (
 src/server/llm/fallback.ts   `generateWithFallback`: one attempt per model, failure classification
 src/server/llm/reasoning.ts  per-model-family reasoning options
 src/server/story/        limits and Zod schemas (`rules`), prompt builders, generators (`generate`)
-drizzle/                 generated SQL migrations (committed)
+src/server/sessions/     game rules (`rules`), owner cookie (`owner`), data access (`store`), service (`service`)
+src/server/http/         `ApiError`, error-code table, `toErrorResponse`, `readJson`
+drizzle/                 generated SQL migrations (committed): `sessions` and `turns`
 openspec/                specs and change proposals
 ```
 

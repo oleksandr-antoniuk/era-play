@@ -70,7 +70,7 @@ Recording a decision, inserting the next turn and updating the session happen in
 
 ## 6. Identity and access
 
-- No accounts. The first request that creates a session sets an httpOnly, `SameSite=Lax` cookie holding a random uuid (`owner_id`), valid for one year.
+- No accounts. The first request that creates a session sets an httpOnly, `SameSite=Lax` cookie holding a random uuid (`era_owner`), valid for one year.
 - A session is visible only to its owner. Anyone else gets `404`, the same as for a session that does not exist.
 - Clearing cookies loses access to past sessions. Accepted.
 
@@ -88,12 +88,13 @@ JSON over Route Handlers. Errors have the shape `{ "error": { "code", "message" 
 
 | Code | Status | When |
 | --- | --- | --- |
-| `invalid_input` | 400 | Body fails validation |
-| `not_found` | 404 | No such session for this owner |
+| `invalid_input` | 400 | Body is not JSON or fails validation |
+| `not_found` | 404 | No such session for this owner, or the id is not a UUID |
 | `conflict` | 409 | Action not allowed in the current state, or `turnIndex` is not the last turn |
 | `unknown_leader` | 422 | The model does not recognize the name as a business leader |
-| `rate_limited` | 429 | Owner created more than 10 sessions in 24 hours |
+| `rate_limited` | 429 | Refused when 10 stories were already created in the last 24 hours |
 | `llm_unavailable` | 503 | Every model in the chain failed |
+| `internal` | 500 | Anything unexpected, such as a database failure; the body carries no error details |
 
 **Idempotency.** Repeating `choose` with the same `pointIndex`, or `decisions` for a turn that already has that decision recorded, returns the current session without calling the model. This makes double-clicks and client retries safe.
 
