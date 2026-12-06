@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gt, isNull } from "drizzle-orm";
+import { and, count, eq, gt, isNull, sql } from "drizzle-orm";
 import { db } from "@/server/db/client";
 import { sessions, turns, type SessionRow, type TurnRow } from "@/server/db/schema";
 import type { Leader, TurningPoint } from "@/server/story/rules";
@@ -59,6 +59,9 @@ async function write(run: () => Promise<unknown>): Promise<WriteResult> {
   }
 }
 
+// Must match `sessions_owner_updated_idx` exactly, nulls included, or Postgres sorts instead of using the index.
+export const newestFirst = sql`${sessions.updatedAt} desc nulls last`;
+
 export const drizzleSessionStore: SessionStore = {
   async countCreatedSince(ownerId, since) {
     const [row] = await db()
@@ -89,7 +92,7 @@ export const drizzleSessionStore: SessionStore = {
       .select()
       .from(sessions)
       .where(eq(sessions.ownerId, ownerId))
-      .orderBy(desc(sessions.updatedAt))
+      .orderBy(newestFirst)
       .limit(limit);
   },
 

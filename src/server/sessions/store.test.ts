@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { SessionRow, TurnRow } from "@/server/db/schema";
-import { isUniqueViolation, toStoredStory } from "./store";
+import { PgDialect, getTableConfig } from "drizzle-orm/pg-core";
+import { sessions, type SessionRow, type TurnRow } from "@/server/db/schema";
+import { isUniqueViolation, newestFirst, toStoredStory } from "./store";
 
 describe("toStoredStory", () => {
   const session = { id: "s1", status: "active" } as SessionRow;
@@ -33,5 +34,17 @@ describe("isUniqueViolation", () => {
     expect(isUniqueViolation({ code: "23503" })).toBe(false);
     expect(isUniqueViolation(new Error("plain"))).toBe(false);
     expect(isUniqueViolation(undefined)).toBe(false);
+  });
+});
+
+describe("newestFirst", () => {
+  it("orders by updated_at exactly as the owner index stores it", () => {
+    const index = getTableConfig(sessions).indexes.find((i) => i.config.name === "sessions_owner_updated_idx");
+    const column = index?.config.columns.find((c) => "name" in c && c.name === "updated_at");
+    expect(column && "indexConfig" in column ? column.indexConfig : undefined).toMatchObject({
+      order: "desc",
+      nulls: "last",
+    });
+    expect(new PgDialect().sqlToQuery(newestFirst).sql).toBe('"sessions"."updated_at" desc nulls last');
   });
 });
