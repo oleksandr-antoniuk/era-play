@@ -22,7 +22,7 @@ The home page (`/`) SHALL show a labelled input for a leader's name and a submit
 - **THEN** the name input is empty and usable, no pending status or earlier message is shown, and the story list is loaded again
 
 ### Requirement: Leader name is checked before sending
-The home page SHALL send a name only when it is 2-80 characters after trimming. Otherwise it SHALL send nothing and show a message next to the input stating the allowed length.
+The home page SHALL send a name only when it is 2-80 characters after trimming. Otherwise it SHALL send nothing and show a message next to the input stating the allowed length. The input SHALL accept text longer than 80 characters without cutting it. The message SHALL go away when the visitor edits the name.
 
 #### Scenario: Name too short
 - **WHEN** a visitor submits "T"
@@ -31,6 +31,14 @@ The home page SHALL send a name only when it is 2-80 characters after trimming. 
 #### Scenario: Only spaces
 - **WHEN** a visitor submits a name of only spaces
 - **THEN** no request is sent and the same message is shown
+
+#### Scenario: Name too long
+- **WHEN** a visitor pastes a name of 81 characters and submits
+- **THEN** the input holds all 81 characters, no request is sent and the same message is shown
+
+#### Scenario: Editing clears the length message
+- **WHEN** the length message is shown and the visitor types in the input
+- **THEN** the message is gone
 
 ### Requirement: Home page lists the browser's stories
 Below the input the home page SHALL list the stories the API returns for this browser, in the order returned. Each entry SHALL show the leader's name, the chosen turning point's title and year (or that a turning point is not chosen yet), and the status in words, and SHALL link to `/s/<id>`. When there are no stories the list and its heading SHALL NOT be shown.

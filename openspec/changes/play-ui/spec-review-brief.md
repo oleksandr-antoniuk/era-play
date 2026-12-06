@@ -13,6 +13,8 @@ Facts already established. Reviewers must not re-derive or re-report these.
 - Responses for a hidden page (round 2, R2-01): `useRequest.reset()` bumps a generation and drops late outcomes; spec requirement "A response for a page the visitor left is dropped".
 - Loading indication (round 2, R2-02/R2-05): shown only while no content is on screen; on re-show the previous story/list stays, and the hide cleanups turn a failed load into loading so no stale failure returns.
 - Load vs action race (round 2, R2-03): starting a choose/decision marks an in-flight load stale (design decision 8).
+- Hook identity (round 3, R3-01): `useRequest`'s `run`/`retry`/`reset` are stable and the hide cleanups depend only on stable values, so they run only on hide and unmount (design decisions 7, 8; task 2.2).
+- Name length (round 3, R3-02): the name input has no `maxLength`; the length message clears when the name is edited (spec scenarios "Name too long", "Editing clears the length message"; design decision 9).
 
 ## REJECTED BY FIXER
 

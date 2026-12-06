@@ -1,0 +1,7 @@
+{
+  "round": 3,
+  "results": [
+    { "id": "R3-01", "status": "fixed", "files": ["design.md", "tasks.md"], "note": "Decision 7 states that run/retry/reset are stable (useCallback over refs, onSuccess from a ref of the latest callback); decisions 7 and 8 state the hide cleanups' effects depend only on stable values so they run only on hide and unmount; task 2.2 requires the stable identity." },
+    { "id": "R3-02", "status": "fixed", "files": ["specs/play-ui/spec.md", "design.md", "tasks.md"], "note": "Requirement now says the input accepts over 80 characters uncut and the length message goes away when the name is edited; added scenarios 'Name too long' and 'Editing clears the length message'; decision 9 says neither input has maxLength; task 3.1 checks 81 pasted characters and the message clearing on edit." }
+  ]
+}

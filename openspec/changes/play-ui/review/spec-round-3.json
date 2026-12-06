@@ -1,0 +1,71 @@
+{
+  "change": "play-ui",
+  "round": 3,
+  "verdict": "ready",
+  "findings": [
+    {
+      "id": "R3-01",
+      "severity": "minor",
+      "check": 6,
+      "file": "design.md",
+      "line": 123,
+      "anchor": "7. `useRequest` — one request at a time, with retry",
+      "issue": "Decisions 7 and 8 put the 'clear on hide' work in a `useLayoutEffect` cleanup and say it 'runs when the page is hidden', but a cleanup also runs every time the effect's dependencies change. Neither the design nor task 2.2 says that `reset` (and `run`/`retry`) returned by `useRequest` keep a stable identity, nor what the hide effects' dependency arrays are. With `exhaustive-deps` the natural code is `useLayoutEffect(() => () => { reset(); ... }, [reset])`; if `reset` is a new function on each render, the cleanup fires on the render that stores a failure, so the failure message is wiped right after it appears, and the story screen's cleanup turns a fresh `{ kind: \"failed\" }` load into a `{ kind: \"loading\" }` that nothing ever reloads.",
+      "impact": "One implementer memoizes the hook's functions and the pages work; another does not and every failure message vanishes and a failed story load sticks on 'Loading'. Minor rather than major because the phrase 'runs when the page is hidden' states the intent and the manual checks in tasks 3.1, 3.2 and 4.4 would expose the bug.",
+      "resolution": "State in decision 7 and task 2.2 that `run`, `retry` and `reset` keep a stable identity across renders (`useCallback` over refs, with `onSuccess` read from a ref of the latest callback), and in decisions 7 and 8 that the hide cleanups' effects depend only on stable values, so their cleanup runs only on hide and unmount.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": [
+        "era-play:node_modules/next/dist/docs/app/guides/preserving-ui-state.md:186-203"
+      ]
+    },
+    {
+      "id": "R3-02",
+      "severity": "minor",
+      "check": 6,
+      "file": "specs/play-ui/spec.md",
+      "line": 25,
+      "anchor": "Requirement: Leader name is checked before sending",
+      "issue": "The requirement covers names over 80 characters ('Otherwise it SHALL send nothing and show a message'), but no scenario or task exercises a too-long name, and nothing says whether the name input carries `maxLength`. Design decision 9 rejects `maxLength` only for the decision box. It also leaves open when the length message goes away: on the next keystroke, or on the next valid submit.",
+      "impact": "An implementer who adds `maxLength={80}` silently truncates a pasted name and the 'too long' branch of the requirement can never be observed; another shows the message. Both pass every listed check. Minor: the length check itself is unit tested in task 1.3.",
+      "resolution": "Add a scenario 'Name too long' (submitting 81 characters sends nothing and shows the 2-80 message), state in design decision 9 that the name input has no `maxLength` either, add that check to task 3.1, and say that the length message is cleared when the visitor edits the name.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    },
+    {
+      "id": "R3-03",
+      "severity": "nit",
+      "check": 7,
+      "file": "proposal.md",
+      "line": 11,
+      "anchor": "What Changes",
+      "issue": "The proposal says the `choosing` page shows 'the 2-3 turning points', while the API may return 1-3 and design.md Context says the page does not assume a count; the spec says 'each turning point'.",
+      "impact": "No implementation changes: the spec and design agree. The proposal is the stale document.",
+      "resolution": "Change 'the 2-3 turning points' to 'the 1-3 turning points the API returns' in proposal.md.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": [
+        "era-play:src/server/story/rules.ts:77"
+      ]
+    },
+    {
+      "id": "R3-04",
+      "severity": "nit",
+      "check": 6,
+      "file": "specs/play-ui/spec.md",
+      "line": 112,
+      "anchor": "Requirement: Finished story is read-only",
+      "issue": "'Playing an active story' requires the chosen turning point's title and year above the turns; 'Finished story is read-only' does not mention them, so one implementation drops the turning point heading when the story finishes and another keeps it.",
+      "impact": "Visible difference only; no test or behaviour depends on it.",
+      "resolution": "Add 'the chosen turning point's title and year' to the finished-story requirement, matching the active one.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    }
+  ]
+}
