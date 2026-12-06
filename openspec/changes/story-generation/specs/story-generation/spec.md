@@ -7,24 +7,25 @@ Produces the AI-written content of a story — the turning points offered for a 
 ## ADDED Requirements
 
 ### Requirement: Turning points for a recognized leader
-Given a leader name typed by the visitor, the system SHALL instruct the model to return the leader's canonical name, a short role, and two or three widely documented turning points from that leader's career, each with a title, a year and a one-sentence summary, all written in English whatever language the name was typed in, and SHALL return the model's validated answer as the result. The result SHALL identify the model that produced it and the input and output token counts. Whether the name and the turning points are factually correct depends on the model; it is checked by the manual smoke run, not by the system.
+Given a leader name typed by the visitor, the system SHALL instruct the model to return the leader's canonical name, a short role, and two or three widely documented turning points from that leader's career, each with a title, a year and a one-sentence summary, all written in English whatever language the name was typed in. The model SHALL be instructed to give two turning points rather than include a third it is unsure of. The system SHALL return the model's validated answer as the result. The result SHALL identify the model that produced it and the input and output token counts. Whether the name and the turning points are factually correct depends on the model; it is checked by the manual smoke run, not by the system.
 
 #### Scenario: Well-known leader
 - **WHEN** turning points are requested for "tim cook" and the model answers with a recognized leader "Tim Cook", a role and two turning points
 - **THEN** the result is marked recognized, with the name "Tim Cook", that role and those two turning points
 - **AND** each turning point has a title, a year and a summary
 - **AND** the instructions sent to the model ask for the canonical name and for widely documented events
+- **AND** the instructions ask for two turning points rather than a third the model is unsure of
 
 #### Scenario: Name typed in another script
 - **WHEN** turning points are requested for "Илон Маск"
 - **THEN** the instructions sent to the model require the canonical name, role, titles and summaries in English
 
 ### Requirement: Unrecognized names are a valid answer
-When the model answers that the name is not a recognizable real business leader, the system SHALL return a "not recognized" result with no leader data. This is a successful answer: it SHALL NOT be reported as an error and SHALL NOT cause further models to be tried.
+When the model answers that the name is not a recognizable real business leader, the system SHALL return a "not recognized" result with no leader data and no model or token counts. This is a successful answer: it SHALL NOT be reported as an error and SHALL NOT cause further models to be tried.
 
 #### Scenario: Nonsense input
 - **WHEN** turning points are requested for "asdf qwerty" and the first model answers that it is not recognized
-- **THEN** the result is "not recognized"
+- **THEN** the result is "not recognized", with no model or token counts
 - **AND** no other model is called
 
 #### Scenario: Recognized flag wins over stray fields
@@ -59,20 +60,20 @@ Given a leader (name and role) and one of the leader's turning points, the syste
 - **AND** the instructions sent to the model ask for second-person prose of 120-180 words that ends with a question
 
 ### Requirement: Continuation after a decision
-Given a leader, the chosen turning point and the story so far — one or two turns, each a narrator text with the visitor's decision — the system SHALL return the next narrator text as plain text, with the model that produced it and the token counts. The narrator SHALL be instructed to describe the consequences of the latest decision and end on a new dilemma with a question, in 120-180 words.
+Given a leader, the chosen turning point and the story so far — one or two turns, each a narrator text with the visitor's decision — the system SHALL return the next narrator text as plain text, with the model that produced it and the token counts. The narrator SHALL be instructed to describe the consequences of the latest decision and end on a new dilemma with a question, in the second person with the reader as the leader, in 120-180 words.
 
 #### Scenario: Middle of the story
 - **WHEN** a continuation is requested with two turns, each holding a decision
 - **THEN** the model receives both narrator texts and both decisions in order
-- **AND** the instructions ask for consequences of the second decision and a new dilemma ending with a question
+- **AND** the instructions ask for second-person consequences of the second decision and a new dilemma ending with a question
 
 ### Requirement: Epilogue after the last decision
-When the story so far has three turns, each holding a decision, the system SHALL return an epilogue instead of a continuation. The narrator SHALL be instructed to conclude the visitor's path, state what the leader actually did and how it turned out, and ask no question, in 150-220 words.
+When the story so far has three turns, each holding a decision, the system SHALL return an epilogue instead of a continuation. The narrator SHALL be instructed to conclude the visitor's path, state what the leader actually did and how it turned out, and ask no question, in the second person with the reader as the leader, in 150-220 words.
 
 #### Scenario: Last decision
 - **WHEN** a continuation is requested with three turns, each holding a decision
 - **THEN** the model receives all three narrator texts and decisions in order
-- **AND** the instructions ask for an epilogue that includes what the leader really did and ends without a question
+- **AND** the instructions ask for a second-person epilogue that includes what the leader really did and ends without a question
 
 ### Requirement: Narrative output is validated
 The system SHALL accept a narrative only when the model reports a normal finish (finish reason `stop`) and the trimmed text is 300 to 2,000 characters long. Any other answer — cut off by the output limit, stopped by a content filter, or ended for any other reason — SHALL count as a failure of that model. The narrator SHALL be instructed to write plain prose without markup; the answer is not checked for markup, and an accepted narrative is returned as the model wrote it, trimmed.
@@ -102,7 +103,12 @@ The system SHALL instruct the narrator to write in English whatever language the
 - **THEN** the instructions sent to the model require the narrative to be in English
 
 ### Requirement: Inputs are checked before any model is called
-The system SHALL reject, before calling any model, a typed leader name that is not 2-80 characters after trimming, a decision that is not 1-600 characters after trimming, and a story that does not have one to three turns each holding a decision. For the opening and the continuation it SHALL also reject a leader or turning point outside the limits of "Turning points output is validated" (name 1-80, role 1-120, title 1-120, summary 1-300 characters, year 1700 to the current year) and a narrative in the story that is outside the limits of "Narrative output is validated" (300-2,000 characters after trimming). The typed name (2-80) and the canonical name (1-80) are separate limits: the first applies to what the visitor types, the second to the name a model returned. The rejection SHALL be an input error distinct from the "LLM unavailable" error. Inputs SHALL be checked before the model chain is built, so invalid input yields the input error even when the chain is misconfigured.
+The system SHALL reject, before calling any model, a typed leader name that is not 2-80 characters after trimming, a decision that is not 1-600 characters after trimming, and a story that does not have one to three turns each holding a decision. For the opening and the continuation it SHALL also reject a leader or turning point outside the limits of "Turning points output is validated" (name 1-80, role 1-120, title 1-120, summary 1-300 characters, year 1700 to the current year) and a narrative in the story that is outside the limits of "Narrative output is validated" (300-2,000 characters after trimming). The typed name (2-80) and the canonical name (1-80) are separate limits: the first applies to what the visitor types, the second to the name a model returned. The rejection SHALL be an input error distinct from the "LLM unavailable" error. Inputs SHALL be checked before the model chain is built, so invalid input yields the input error even when the chain is misconfigured. Every character limit in this capability, for input and for model output, counts UTF-16 code units (JavaScript string length), so a character is at most 3 bytes in UTF-8, the worst case the request size bound assumes.
+
+#### Scenario: Length counts UTF-16 code units
+- **WHEN** a continuation is requested with a decision of 300 emoji, each two UTF-16 code units
+- **THEN** the decision counts as 600 characters and is accepted
+- **AND** a decision of 301 such emoji fails with an input error and no model is called
 
 #### Scenario: Decision too long
 - **WHEN** a continuation is requested with a 601-character decision

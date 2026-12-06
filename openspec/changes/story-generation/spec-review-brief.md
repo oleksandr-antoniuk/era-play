@@ -14,6 +14,9 @@ Facts already established. Reviewers must not re-derive or re-report these.
 - Model identifiers in results, errors and logs are `provider:modelId` strings (design decision 1).
 - "Plain prose without markup" is an instruction to the narrator only; narratives are never checked or stripped for markup.
 - The worst-case size fixture uses 3-byte characters for every model-written leader and turning-point field and for decisions; only narratives are ASCII.
+- Every character limit counts UTF-16 code units (JavaScript string length, Zod's default), so 3 UTF-8 bytes per character is the true worst case.
+- A "not recognized" turning points result is `{ recognized: false }` with no `generation` (design decision 7 signature).
+- The second-person rule applies to all three narrator calls (opening, continuation, epilogue), stated in each requirement.
 
 ## REJECTED BY FIXER
 

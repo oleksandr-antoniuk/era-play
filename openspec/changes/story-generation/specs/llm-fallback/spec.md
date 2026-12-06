@@ -94,3 +94,8 @@ The system SHALL write one server log entry per failed attempt containing the mo
 - **WHEN** a model fails with a rate-limit response
 - **THEN** a log entry names that model, the kind `rate_limited` and the status 429
 - **AND** the entry contains no part of the prompt
+
+#### Scenario: Rejected answer is logged without its text
+- **WHEN** a model's answer is rejected by the caller's validation
+- **THEN** a log entry names that model and the kind `invalid_output`
+- **AND** the entry contains no part of the model's answer

@@ -1,0 +1,10 @@
+{
+  "round": 3,
+  "results": [
+    { "id": "R3-01", "status": "fixed", "files": ["specs/story-generation/spec.md", "tasks.md"], "note": "Inputs requirement states every character limit counts UTF-16 code units; added an emoji scenario (300 accepted, 301 rejected) and the same case to task 2.1." },
+    { "id": "R3-02", "status": "fixed", "files": ["specs/story-generation/spec.md", "tasks.md"], "note": "Followed design decision 7 signature: the not-recognized result carries no model or token counts; requirement, Nonsense input scenario and task 3.1 say so." },
+    { "id": "R3-03", "status": "fixed", "files": ["specs/llm-fallback/spec.md", "tasks.md"], "note": "Added scenario: a validation-rejected answer is logged with model and invalid_output and no part of the answer; task 1.4 checks console.warn output for a marker string from the mocked answer." },
+    { "id": "R3-04", "status": "fixed", "files": ["specs/story-generation/spec.md"], "note": "Continuation and epilogue requirements and scenarios now require second person with the reader as the leader, matching design decision 6 and task 2.3." },
+    { "id": "R3-05", "status": "fixed", "files": ["specs/story-generation/spec.md", "tasks.md"], "note": "Turning points requirement and Well-known leader scenario require the 'two rather than an unsure third' instruction (design decision 6); task 2.3 checks it." }
+  ]
+}
