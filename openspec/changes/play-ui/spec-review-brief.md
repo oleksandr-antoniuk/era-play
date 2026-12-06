@@ -15,6 +15,8 @@ Facts already established. Reviewers must not re-derive or re-report these.
 - Load vs action race (round 2, R2-03): starting a choose/decision marks an in-flight load stale (design decision 8).
 - Hook identity (round 3, R3-01): `useRequest`'s `run`/`retry`/`reset` are stable and the hide cleanups depend only on stable values, so they run only on hide and unmount (design decisions 7, 8; task 2.2).
 - Name length (round 3, R3-02): the name input has no `maxLength`; the length message clears when the name is edited (spec scenarios "Name too long", "Editing clears the length message"; design decision 9).
+- Story list loading (round 4, R4-01/R4-03): the list has its own state union and a guarded effect like the story load (design decision 7); a failed load replaces a list on screen; only the latest response is drawn.
+- `not_found` on an action (round 4, R4-02): the server returns it when the owner cookie is missing, before reading the body (`src/server/sessions/service.ts` `loadStory`); spec scenario "Story lost during an action".
 
 ## REJECTED BY FIXER
 

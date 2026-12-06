@@ -1,0 +1,8 @@
+{
+  "round": 4,
+  "results": [
+    { "id": "R4-01", "status": "fixed", "files": ["design.md", "specs/play-ui/spec.md", "tasks.md"], "note": "Checked against R1-01: that fix added the list's hide cleanup; this adds a stale-response guard next to it without changing it. Decision 7 now gives the list a state union and an effect on a retry counter and show that sets state only in the response callback and ignores responses after cleanup (hide or newer load); retry sets loading and bumps the counter. Spec requirement 'Story list load is visible and retryable' says only the latest load is drawn and a response after leaving is not; new scenario 'List fails after the visitor left'. Task 3.2 lists the guard and checks it by reading the effect, since request blocking fails before the hide." },
+    { "id": "R4-02", "status": "fixed", "files": ["specs/play-ui/spec.md", "tasks.md"], "note": "Added scenario 'Story lost during an action' (cookie cleared, decision submitted, not-found view with no retry), grounded in service.ts loadStory throwing not_found when the owner cookie is missing before the body is read. Task 4.4 checks it by deleting the cookie in DevTools." },
+    { "id": "R4-03", "status": "fixed", "files": ["specs/play-ui/spec.md", "design.md", "tasks.md"], "note": "A failed list load replaces a list on screen with the message and retry control, matching the story page's Load state. Stated in the requirement, decision 7, new scenario 'List fails to load again on return' and task 3.2 with its check." }
+  ]
+}

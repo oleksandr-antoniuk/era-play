@@ -54,7 +54,7 @@ Below the input the home page SHALL list the stories the API returns for this br
 - **THEN** only the title, the introduction and the name input are shown
 
 ### Requirement: Story list load is visible and retryable
-While the story list is loading and no list is on screen the home page SHALL say so in the list's place. When the home page is shown again it SHALL load the list again, keeping a list it already shows until the response replaces it. When loading fails it SHALL show a message and a retry control there that loads the list again. The name input SHALL stay usable in both cases.
+While the story list is loading and no list is on screen the home page SHALL say so in the list's place. When the home page is shown again it SHALL load the list again, keeping a list it already shows until the response replaces it. When loading fails it SHALL show a message and a retry control there that loads the list again, replacing a list it showed. Only the response to the latest list load SHALL be drawn, and a response that arrives after the visitor left the home page SHALL NOT be drawn. The name input SHALL stay usable in both cases.
 
 #### Scenario: List fails to load
 - **WHEN** the list request fails with a network error
@@ -64,6 +64,14 @@ While the story list is loading and no list is on screen the home page SHALL say
 #### Scenario: Retry succeeds
 - **WHEN** the visitor uses the retry control and the list request succeeds
 - **THEN** the stories are listed and the message is gone
+
+#### Scenario: List fails to load again on return
+- **WHEN** the home page shows a list, the visitor opens a story and goes Back, and the list request then fails
+- **THEN** the list is replaced by a message with a retry control
+
+#### Scenario: List fails after the visitor left
+- **WHEN** a list request is still in flight when the visitor opens a story, and it fails while the story page is shown
+- **THEN** going Back to the home page shows no failure message before the new list response arrives
 
 ### Requirement: Story page shows the story as the server has it
 The story page (`/s/<id>`) SHALL load the story from the API on every open and draw it from the response, so a reload or a visit from the home list resumes the story where it stopped. Above the story it SHALL show the leader's name and role and a link to the home page. While loading a story it does not show yet, it SHALL say so; when the visitor comes back to the page it SHALL load the story again, keeping a story it already shows until the response replaces it. When loading fails for a reason other than "not found" it SHALL show a message and a retry control that loads the story again.
@@ -90,6 +98,10 @@ When the API answers `not_found` — on loading the story or on any action — t
 #### Scenario: Malformed id
 - **WHEN** a visitor opens `/s/123`
 - **THEN** the same "story not found" view is shown
+
+#### Scenario: Story lost during an action
+- **WHEN** the owner cookie is cleared while a story page is open and the visitor then submits a decision
+- **THEN** the "story not found" view with a link to the home page is shown, with no retry control
 
 ### Requirement: Choosing a turning point
 For a story in `choosing` the story page SHALL show each turning point as a card with its title, year and summary. Activating a card SHALL request that choice; when the response arrives the page SHALL show the story it returns.
