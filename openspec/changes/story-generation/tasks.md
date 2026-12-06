@@ -32,6 +32,15 @@
 
 - [x] 5.1 Run `npm run verify` (lint, typecheck, tests, build) and fix anything it reports; verify it exits with code 0
 
+## 6. Two to three turning points
+
+- [x] 6.1 In `src/server/story/rules.ts` require two to three turning points in `turningPointsAnswerSchema`; verify with `rules.test.ts` that a recognized answer with one point is rejected, with two and with three accepted, with none and with four rejected
+- [x] 6.2 In `src/server/story/prompts.ts` reword the turning points system prompt: two to three turning points, never one the model is unsure of, and `{"recognized": false}` when it cannot name two widely documented ones (drop the single-point allowance); verify with `prompts.test.ts` that the system prompt asks for two to three turning points, forbids an unsure one, names the "not recognized" answer for fewer than two, and no longer contains "one to three" or "single"
+- [x] 6.3 In `src/server/story/generate.test.ts` replace the "accepts a recognized leader with a single turning point" case; verify with tests that a one-point answer from the first model falls through to the second model's two-point answer, and that a chain whose every model returns one point rejects with `LlmUnavailableError`
+- [x] 6.4 Align the documents with "2-3": `docs/spec.md` (section 2 step 2, the `turning_points` row in section 5, the turning points row in section 8, and the accuracy paragraph's "not recognized" wording) and the project overview in `CLAUDE.md`; verify `grep -rn "1-3 \(real \)\?turning\|1-3 items\|one to three turning" docs CLAUDE.md README.md src` prints nothing
+- [x] 6.5 Run `npm run smoke:story` once on the full chain; verify every recognized result prints two or three turning points and the lesser-known name is either recognized with at least two or reported "not recognized", fix the prompt wording and rerun if a model returns one, and add the run (date, models, what the lesser-known name returned) to the README section "How the results were verified"
+- [x] 6.6 Run `npm run verify` (lint, typecheck, tests, build) and fix anything it reports; verify it exits with code 0
+
 ## Workflow follow-up
 
 - Archive the change with `/opsx:archive story-generation` once the tasks are done and reviewed.

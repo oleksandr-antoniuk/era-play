@@ -15,7 +15,7 @@ Every endpoint that returns a story SHALL return the full story as JSON: `id`, `
 - **AND** no field names a model or token count
 
 ### Requirement: Create a story from a leader name
-`POST /api/sessions` with `{ "leaderName": string }` SHALL request turning points for the trimmed name. `leaderName` SHALL be 2-80 characters after trimming, otherwise `400 invalid_input` with no model call. When the leader is recognized, the system SHALL store a new story in status `choosing` with the canonical name, role and the 1-3 turning points returned, and respond `201` with the story. The story has no turns yet. Creation is not deduplicated: each successful request stores a new story.
+`POST /api/sessions` with `{ "leaderName": string }` SHALL request turning points for the trimmed name. `leaderName` SHALL be 2-80 characters after trimming, otherwise `400 invalid_input` with no model call. When the leader is recognized, the system SHALL store a new story in status `choosing` with the canonical name, role and the 2-3 turning points returned, and respond `201` with the story. The story has no turns yet. Creation is not deduplicated: each successful request stores a new story.
 
 #### Scenario: Recognized leader
 - **WHEN** a visitor posts `{ "leaderName": "  tim cook " }` and the model recognizes Tim Cook with two turning points

@@ -7,7 +7,7 @@ Produces the AI-written content of a story — the turning points offered for a 
 ## ADDED Requirements
 
 ### Requirement: Turning points for a recognized leader
-Given a leader name typed by the visitor, the system SHALL instruct the model to return the leader's canonical name, a short role, and one to three widely documented turning points from that leader's career, each with a title, a year and a one-sentence summary, all written in English whatever language the name was typed in. The model SHALL be instructed to give fewer turning points rather than include one it is unsure of, and a single turning point for a recognized leader with only one widely documented event. The system SHALL return the model's validated answer as the result. The result SHALL identify the model that produced it and the input and output token counts. Whether the name and the turning points are factually correct depends on the model; it is checked by the manual smoke run, not by the system.
+Given a leader name typed by the visitor, the system SHALL instruct the model to return the leader's canonical name, a short role, and two to three widely documented turning points from that leader's career, each with a title, a year and a one-sentence summary, all written in English whatever language the name was typed in. The model SHALL be instructed never to include a turning point it is unsure of, and to answer "not recognized" when it cannot name two widely documented ones. The system SHALL return the model's validated answer as the result. The result SHALL identify the model that produced it and the input and output token counts. Whether the name and the turning points are factually correct depends on the model; it is checked by the manual smoke run, not by the system.
 
 #### Scenario: Well-known leader
 - **WHEN** turning points are requested for "tim cook" and the model answers with a recognized leader "Tim Cook", a role and two turning points
@@ -15,14 +15,19 @@ Given a leader name typed by the visitor, the system SHALL instruct the model to
 - **AND** each turning point has a title, a year and a summary
 - **AND** the result names the model that answered and that model's input and output token counts
 - **AND** the instructions sent to the model ask for the canonical name and for widely documented events
-- **AND** the instructions ask for fewer turning points rather than one the model is unsure of
+- **AND** the instructions ask for two to three turning points, forbid one the model is unsure of, and ask for "not recognized" when two cannot be named
 
 #### Scenario: Name typed in another script
 - **WHEN** turning points are requested for "Илон Маск"
 - **THEN** the instructions sent to the model require the canonical name, role, titles and summaries in English
 
 ### Requirement: Unrecognized names are a valid answer
-When the model answers that the name is not a recognizable real business leader, the system SHALL return a "not recognized" result with no leader data and no model or token counts. This is a successful answer: it SHALL NOT be reported as an error and SHALL NOT cause further models to be tried.
+When the model answers that the name is not a recognizable real business leader, the system SHALL return a "not recognized" result with no leader data and no model or token counts. This is a successful answer: it SHALL NOT be reported as an error and SHALL NOT cause further models to be tried. A model that follows its instructions gives the same answer for a business leader with fewer than two widely documented turning points.
+
+#### Scenario: Leader with one documented turning point
+- **WHEN** turning points are requested for a business leader and the first model, able to name only one widely documented turning point, answers "not recognized"
+- **THEN** the result is "not recognized", with no model or token counts
+- **AND** no other model is called
 
 #### Scenario: Nonsense input
 - **WHEN** turning points are requested for "asdf qwerty" and the first model answers that it is not recognized
@@ -34,11 +39,15 @@ When the model answers that the name is not a recognizable real business leader,
 - **THEN** the result is "not recognized" and the stray fields are discarded
 
 ### Requirement: Turning points output is validated
-The system SHALL accept a turning points answer only when the model reports a normal finish (finish reason `stop`); an answer that ended for any other reason SHALL count as a failure of that model even when its text is valid JSON within the limits. The `recognized` field SHALL be a JSON boolean; an answer where it is missing, `null` or any other type, including the strings `"true"` and `"false"`, SHALL count as a failure of that model and is not coerced. The system SHALL accept a "recognized" answer only when the name is 1-80 characters, the role is 1-120 characters, there are one to three turning points, each title is 1-120 characters, each summary is 1-300 characters, and each year is a whole number from 1700 to the current year. A year given as a string of digits, such as `"2011"`, SHALL be read as that number. The current year is the server's UTC calendar year at the time of validation. Text is trimmed before checking. An answer that is not valid JSON or breaks any limit SHALL count as a failure of that model.
+The system SHALL accept a turning points answer only when the model reports a normal finish (finish reason `stop`); an answer that ended for any other reason SHALL count as a failure of that model even when its text is valid JSON within the limits. The `recognized` field SHALL be a JSON boolean; an answer where it is missing, `null` or any other type, including the strings `"true"` and `"false"`, SHALL count as a failure of that model and is not coerced. The system SHALL accept a "recognized" answer only when the name is 1-80 characters, the role is 1-120 characters, there are two to three turning points, each title is 1-120 characters, each summary is 1-300 characters, and each year is a whole number from 1700 to the current year. A year given as a string of digits, such as `"2011"`, SHALL be read as that number. The current year is the server's UTC calendar year at the time of validation. Text is trimmed before checking. An answer that is not valid JSON or breaks any limit SHALL count as a failure of that model.
 
 #### Scenario: One turning point only
 - **WHEN** the first model returns a recognized leader with a single turning point within all limits
-- **THEN** the answer is accepted with that one turning point
+- **THEN** that answer is rejected and the next model in the chain is tried
+
+#### Scenario: Every model returns one turning point
+- **WHEN** every model in the chain returns a recognized leader with a single turning point
+- **THEN** the caller gets the "LLM unavailable" error and no result
 
 #### Scenario: No turning points
 - **WHEN** the first model returns a recognized leader with an empty list of turning points

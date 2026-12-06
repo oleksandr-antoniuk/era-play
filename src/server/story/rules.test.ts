@@ -35,11 +35,12 @@ describe("turningPointsAnswerSchema", () => {
     expect(result).toMatchObject({ recognized: true, name: "Tim Cook", role: "CEO" });
   });
 
-  it("rejects one and four turning points", () => {
+  it("accepts two or three turning points only", () => {
     expect(ok(recognized({ turningPoints: [] }))).toBe(false);
-    expect(ok(recognized({ turningPoints: [point()] }))).toBe(true);
-    expect(ok(recognized({ turningPoints: Array(4).fill(point()) }))).toBe(false);
+    expect(ok(recognized({ turningPoints: [point()] }))).toBe(false);
+    expect(ok(recognized({ turningPoints: Array(2).fill(point()) }))).toBe(true);
     expect(ok(recognized({ turningPoints: Array(3).fill(point()) }))).toBe(true);
+    expect(ok(recognized({ turningPoints: Array(4).fill(point()) }))).toBe(false);
   });
 
   it("limits the year to 1700 through the current UTC year", () => {

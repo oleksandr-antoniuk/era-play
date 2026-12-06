@@ -115,7 +115,7 @@ The bound: `estimateTokens(text) = ceil(utf8Bytes / 3)` in `prompts.ts` — cons
 
 Every dynamic field — visitor text, and also model-written fields that are fed back in (leader, turning point, earlier narratives) — passes through `sanitizeForPrompt`, which removes `<` and `>` and trims. The system prompt states that tag contents are story data, that the reader **is** the leader ("You are …", never "he" or "your predecessor"), that the output is plain English prose without markup, and that any decision, however off-topic, is something the leader did in the story.
 
-The turning points prompt asks for events that are widely documented, the year the event happened, and two points rather than a third the model is unsure of.
+The turning points prompt asks for two or three events that are widely documented and the year each happened, forbids a point the model is unsure of, and asks for `{"recognized": false}` when the model cannot name two. The answer schema requires two to three points, so a one-point answer is a failure of that model like any other limit break.
 
 ### 7. Limits and story rules live in one module
 
@@ -153,7 +153,8 @@ None. This change touches no table and generates no migration.
 
 ## Risks / Trade-offs
 
-- **[Wrong facts in turning points and in the epilogue's "what really happened"]** The top model produced a wrong year in 2 of 7 sampled answers. → The prompt asks for widely documented events and fewer points when unsure; temperature is 0.2; the smoke run prints results for a manual fact check; the README states the limit. Grounding in an external source is a separate change, not part of this one.
+- **[Wrong facts in turning points and in the epilogue's "what really happened"]** The top model produced a wrong year in 2 of 7 sampled answers. → The prompt asks for widely documented events, forbids a point the model is unsure of and prefers "not recognized" to fewer than two points; temperature is 0.2; the smoke run prints results for a manual fact check; the README states the limit. Grounding in an external source is a separate change, not part of this one.
+- **[A minimum of two turning points pushes a model to pad its answer, or to return one point against the instruction]** → The prompt gives "not recognized" as the way out, so a lesser-known leader is refused rather than padded. A one-point answer fails validation and the next model is tried; when every model does it the caller gets "LLM unavailable" instead of a one-point story. Accepted: the challenge asks for 2-3 turning points of a well-known leader, and such a leader has at least two.
 - **[Qwen allows only 1,000 output tokens per minute]** As the second model it can carry roughly one or two calls a minute. → Reasoning is disabled on it and output is capped at 700 tokens; the third model takes over when it refuses.
 - **[A weaker fallback model writes worse prose or misses the word count]** → Accepted: a mediocre turn is better than an error. The stored model name makes it visible which model wrote a turn.
 - **[A bug in our own parsing is classified as `unknown` and hidden behind `LlmUnavailableError`]** → Every failure is logged with its kind; unit tests cover the parse paths.

@@ -22,7 +22,7 @@ Reply with JSON only, no other text, in one of two shapes:
 {"recognized": false}
 {"recognized": true, "name": "canonical full name", "role": "short role, e.g. CEO of Apple", "turningPoints": [{"title": "short title of the decision or event", "year": 2011, "summary": "one sentence"}]}
 Write every field in English whatever language the name was typed in, and use the leader's canonical name.
-Give one to three turning points: widely documented events or decisions in the leader's career, each with the year it actually happened as a whole number. Give fewer rather than one you are unsure of; a recognized leader with a single documented turning point gets just that one. Never invent events.`;
+Give two to three turning points: widely documented events or decisions in the leader's career, each with the year it actually happened as a whole number. Never include a turning point you are unsure of, and never invent events. If you cannot name at least two widely documented turning points, reply {"recognized": false}.`;
 
 const NARRATOR_RULES = `You are the narrator of an interactive business-history story. ${DATA_RULE}
 The reader IS the leader described in <leader> at the moment described in <turning_point>. Address the reader as "you" ("You are ..."), never as "he", "she" or by name, and never refer to the leader as someone else.

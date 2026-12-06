@@ -49,7 +49,7 @@ sessions
   owner_id            uuid not null
   leader_name         text not null
   leader_role         text not null
-  turning_points      jsonb not null              -- [{ title, year, summary }], 1-3
+  turning_points      jsonb not null              -- [{ title, year, summary }], 2-3
   chosen_point_index  smallint null  check (chosen_point_index between 0 and 2)
   status              text not null  check (status in ('choosing','active','finished'))
   created_at          timestamptz not null default now()
@@ -121,7 +121,7 @@ The three calls are exactly those of `story-generation` (design decision 5 there
 
 | Endpoint | Generator | Inputs from storage | Output stored | Tokens (≤) |
 | --- | --- | --- | --- | --- |
-| `POST /api/sessions` | `suggestTurningPoints` | typed name (request) | leader, role, 1-3 points | ≈ 1,000 |
+| `POST /api/sessions` | `suggestTurningPoints` | typed name (request) | leader, role, 2-3 points | ≈ 1,000 |
 | `POST …/choose` | `writeOpening` | leader, chosen point | turn 0 | ≈ 1,500 |
 | `POST …/decisions` | `writeContinuation` | leader, chosen point, all turns with the new decision on the last | turn `idx + 1` | ≤ 6,000 |
 

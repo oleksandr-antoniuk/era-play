@@ -4,7 +4,7 @@
 
 ## Project overview
 
-Era Play is an interactive web app: the user names a well-known business leader, the AI suggests 1-3 real turning points in their career, the user picks one, reads a short scenario, types a decision, and the AI narrates the outcome over a few rounds. Sessions are saved and can be resumed. It is a timeboxed hiring challenge, so the simplest design that works wins.
+Era Play is an interactive web app: the user names a well-known business leader, the AI suggests 2-3 real turning points in their career, the user picks one, reads a short scenario, types a decision, and the AI narrates the outcome over a few rounds. Sessions are saved and can be resumed. It is a timeboxed hiring challenge, so the simplest design that works wins.
 
 **Stack:** Next.js 16 (App Router, Route Handlers) · TypeScript · Tailwind CSS 4 · Drizzle ORM · Neon Postgres · Vercel AI SDK (Groq, Google) · Zod v4 · Vitest · Vercel
 

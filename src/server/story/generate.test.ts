@@ -95,11 +95,24 @@ describe("suggestTurningPoints", () => {
     expect(result).toMatchObject({ recognized: true, generation: { model: "groq:b" } });
   });
 
-  it("accepts a recognized leader with a single turning point", async () => {
-    const single = { title: "Appointed CEO", year: 2011, summary: "Took over from Jobs." };
-    const m = fakeModel("a", answer(recognized({ turningPoints: [single] })));
-    const result = await suggestTurningPoints("tim cook", [m.entry]);
-    expect(result).toMatchObject({ recognized: true, turningPoints: [single] });
+  const onePoint = () => answer(recognized({ turningPoints: [turningPoint] }));
+
+  it("moves on after a single turning point", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const first = fakeModel("a", onePoint());
+    const second = fakeModel("b", answer(recognized()));
+    const result = await suggestTurningPoints("tim cook", [first.entry, second.entry]);
+    expect(result).toMatchObject({ recognized: true, generation: { model: "groq:b" } });
+    expect(result.recognized && result.turningPoints).toHaveLength(2);
+  });
+
+  it("throws LlmUnavailableError when every model gives a single turning point", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const a = fakeModel("a", onePoint());
+    const b = fakeModel("b", onePoint());
+    await expect(suggestTurningPoints("tim cook", [a.entry, b.entry])).rejects.toBeInstanceOf(
+      LlmUnavailableError,
+    );
   });
 
   it("rejects a one-character name before touching the chain", async () => {

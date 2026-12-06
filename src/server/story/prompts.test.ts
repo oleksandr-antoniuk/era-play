@@ -59,8 +59,11 @@ describe("turning points prompt", () => {
     expect(system).toMatch(/every field in English|Write every field in English/);
     expect(system).toMatch(/canonical name/);
     expect(system).toMatch(/widely documented/);
-    expect(system).toMatch(/one to three turning points/);
-    expect(system).toMatch(/fewer rather than one you are unsure of/);
+    expect(system).toMatch(/two to three turning points/);
+    expect(system).toMatch(/Never include a turning point you are unsure of/);
+    expect(system).toMatch(/cannot name at least two .*reply \{"recognized": false\}/);
+    expect(system).not.toMatch(/one to three/);
+    expect(system).not.toMatch(/single/);
     expect(system).toContain("JSON");
     for (const field of ["recognized", "name", "role", "turningPoints", "title", "year", "summary"]) {
       expect(system).toContain(field);

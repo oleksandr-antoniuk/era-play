@@ -8,7 +8,7 @@ The app's whole value is the text an AI narrator writes, and that text comes fro
 
 - Add a fallback runner over the configured model chain: one attempt per model, in priority order; a rate limit, provider error, timeout or invalid output moves on to the next model; when every model fails the caller gets a single typed "unavailable" error.
 - Add three story generators as server functions:
-  - **Turning points** — from a typed leader name, either "not a recognizable business leader" or the leader's canonical name, role and 1-3 real turning points (title, year, one-sentence summary).
+  - **Turning points** — from a typed leader name, either "not a recognizable business leader" or the leader's canonical name, role and 2-3 real turning points (title, year, one-sentence summary).
   - **Opening scenario** — a short second-person scenario for the chosen turning point that ends with a question.
   - **Continuation / epilogue** — the consequences of the visitor's latest decision and the next dilemma; after the last decision, an epilogue that also says what the leader really did.
 - Validate everything a model returns before it is used, and treat visitor-typed text (leader name, decisions) as delimited data inside the prompt.

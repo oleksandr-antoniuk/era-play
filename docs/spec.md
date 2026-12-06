@@ -11,7 +11,7 @@ Success for the challenge means: the full flow works on a public URL, on free se
 ## 2. User flow
 
 1. **Name a leader.** The home page has one input. The visitor types a name (for example "Tim Cook").
-2. **Pick a turning point.** The app shows 1-3 real turning points from that leader's career, each with a title, a year and a one-sentence summary. If the name is not a recognizable business leader, the app says so and nothing is saved.
+2. **Pick a turning point.** The app shows 2-3 real turning points from that leader's career, each with a title, a year and a one-sentence summary. If the name is not a recognizable business leader, or the model cannot name two widely documented turning points for them, the app says so and nothing is saved.
 3. **Read the scenario.** After picking, the visitor gets a short scenario written in the second person ("You are Tim Cook. It is 2011…") that ends with a question.
 4. **Decide.** The visitor types what they would do.
 5. **See what happens.** The narrator describes the consequences and raises the next dilemma.
@@ -50,7 +50,7 @@ The server owns the state. A failed LLM call changes nothing, so every action ca
 | `owner_id` | uuid, indexed | Anonymous browser identity |
 | `leader_name` | text | Canonical name returned by the model |
 | `leader_role` | text | For example "CEO of Apple" |
-| `turning_points` | jsonb | Array of `{ title, year, summary }`, 1-3 items |
+| `turning_points` | jsonb | Array of `{ title, year, summary }`, 2-3 items |
 | `chosen_point_index` | smallint, nullable | Null while `choosing` |
 | `status` | text | `choosing` / `active` / `finished` |
 | `created_at`, `updated_at` | timestamptz | |
@@ -104,7 +104,7 @@ Three generators, each a function in `src/server/story/` that takes plain data a
 
 | Generator | Input | Output |
 | --- | --- | --- |
-| Turning points | Leader name typed by the visitor | Either "not recognized", or the canonical name, a role and 1-3 turning points `{ title, year, summary }` |
+| Turning points | Leader name typed by the visitor | Either "not recognized", or the canonical name, a role and 2-3 turning points `{ title, year, summary }` |
 | Opening scenario | Leader, chosen point | Narrative text ending with a question |
 | Continuation | Leader, chosen point, all previous turns with their decisions | Narrative text; after the third decision an epilogue with a "what really happened" part and no question |
 
@@ -120,7 +120,7 @@ Every result except "not recognized" also names the model that produced it and i
 
 **Prompt safety.** Visitor text goes into the prompt as delimited data with angle brackets removed, so it cannot close a delimiter. Model output is rendered as plain text only.
 
-**Accuracy.** Turning points and the epilogue's "what really happened" come from the model's own knowledge. Turning points are asked for at low temperature (0.2), limited to widely documented events, with an explicit way to answer "not recognized"; the epilogue runs at the narrator temperature (0.8) without that limit. There is no external fact source, and sampled answers did contain wrong years; this limit is stated in the README.
+**Accuracy.** Turning points and the epilogue's "what really happened" come from the model's own knowledge. Turning points are asked for at low temperature (0.2), limited to widely documented events, with "not recognized" as the answer when the model cannot name two such events; the epilogue runs at the narrator temperature (0.8) without that limit. There is no external fact source, and sampled answers did contain wrong years; this limit is stated in the README.
 
 **No streaming.** Responses are returned whole. Fallback between models, validation and the atomic write are all simpler on a complete answer, and generation takes a second or two; the UI shows a pending state meanwhile.
 

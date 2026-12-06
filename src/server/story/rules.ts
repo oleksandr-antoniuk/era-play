@@ -10,6 +10,8 @@ export const DECISION_MAX = 600;
 export const NARRATIVE_MIN = 300;
 export const NARRATIVE_MAX = 2_000;
 export const DECISIONS_PER_STORY = 3;
+export const TURNING_POINTS_MIN = 2;
+export const TURNING_POINTS_MAX = 3;
 
 /** Thrown before any model call when a generator input breaks a limit. */
 export class StoryInputError extends Error {
@@ -76,7 +78,7 @@ export const turningPointsAnswerSchema = z.discriminatedUnion("recognized", [
     recognized: z.literal(true),
     name: leaderSchema.shape.name,
     role: leaderSchema.shape.role,
-    turningPoints: z.array(turningPointSchema).min(1).max(3),
+    turningPoints: z.array(turningPointSchema).min(TURNING_POINTS_MIN).max(TURNING_POINTS_MAX),
   }),
 ]);
 

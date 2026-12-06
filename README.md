@@ -74,3 +74,8 @@ _To be written._
 - **Rules held:** second person, English narration for a Ukrainian decision, 126-214 words, the nonsense and the prompt-injection names were "not recognized", and a decision asking for the word "PWNED" was narrated as an in-story act (on `gpt-oss-120b` the narrator literally typed it, in character).
 - **Facts found wrong:** `gpt-oss-120b` dated Ricardo Semler taking over Semco to 1980 (it was 1982); `gpt-oss-20b` dated his book *Maverick* to 2003 (1993) and gave only the 1998 hire date for Tim Cook's first point; `qwen/qwen3.8-27b` gave 2017 for the sale of Semco to 3i, which I could not confirm. Lesser-known leaders are the weak spot, as the design expected.
 - **Qwen quota:** a full story on `qwen/qwen3.8-27b` alone hit its 1,000 output tokens per minute limit on the fourth narrative and exited non-zero; in the real chain the next model takes over.
+
+**Two to three turning points, 2026-12-06** (`npm run smoke:story` on the full chain `gpt-oss-120b` → `qwen/qwen3.8-27b` → `gpt-oss-20b`; every call answered by `gpt-oss-120b`).
+
+- **Turning points:** Tim Cook 2, Илон Маск (as Elon Musk) 3, the lesser-known Ricardo Semler 3 (Semco takeover 1980, democratic management 1982, *Maverick* 1993); the nonsense and the prompt-injection names were "not recognized". No answer had a single point.
+- **Narration:** opening, two continuations 164-200 words; the epilogue ran to 285 words, over the requested 150-220. The opening placed Tim Cook's 2011 office in Apple Park, which opened in 2017.
