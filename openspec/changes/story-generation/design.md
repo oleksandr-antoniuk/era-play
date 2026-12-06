@@ -54,7 +54,7 @@ For each model in order it calls `generateText` with `maxRetries: 0`, `timeout: 
 
 Classification is a pure function of the error: `APICallError` with status 429 → `rate_limited`; any other `APICallError` → `provider_error`; `AbortError`/`TimeoutError` → `timeout`; `InvalidOutputError` and the SDK's no-output/JSON-parse errors → `invalid_output`; anything else → `unknown`.
 
-`chain` is a required argument here; the generators build it with `modelChain()` when the caller passes none, after validating their input. A configuration error thrown by `modelChain()` therefore surfaces before the loop starts and is never wrapped.
+`chain` is a required argument here; the generators build it with `modelChain()` when the caller passes none, after validating their input. A configuration error thrown by `modelChain()` therefore surfaces before the loop starts and is never wrapped. `generateWithFallback` itself throws a plain `Error("model chain is empty")` for an empty `chain` before the loop, so an explicit `[]` (for example from a smoke `--model` id that matches no configured model) is a configuration error, not an `LlmUnavailableError` with no failures.
 
 *Alternatives considered.* The AI SDK's own `maxRetries` retries the same model, which is the wrong response to a per-model quota. A provider-level fallback (for example a router provider or SDK middleware) cannot treat "valid HTTP response, invalid content" as a failure, and that is the failure Qwen actually showed.
 
@@ -72,7 +72,7 @@ Classification is a pure function of the error: `APICallError` with status 429 �
 
 ### 3. JSON mode without a schema, validated with Zod in our code
 
-The turning points call sets `output: Output.json()`, which asks the provider for JSON mode without sending a schema. The system prompt spells out the JSON shape (Groq's JSON mode requires the word "JSON" in the messages), and the parsed value is validated by a Zod schema in `src/server/story/rules.ts` that carries all the limits from the spec.
+The turning points call sets `output: Output.json()`, which asks the provider for JSON mode without sending a schema. The system prompt spells out the JSON shape (Groq's JSON mode requires the word "JSON" in the messages), and the parsed value is validated by a Zod schema in `src/server/story/rules.ts` that carries all the limits from the spec. As for narratives, `parse` first rejects an answer whose `finishReason` is not `stop`, since the SDK hands over parsed JSON on any non-`tool-calls` finish.
 
 *Alternative considered.* `Output.object({ schema })` with strict `json_schema`. It is the stronger guarantee on `gpt-oss`, but it failed on Qwen in half of the calls (and in the one call with array bounds), and switching mode per model adds a second code path to test. With validation and fallback in place, one mode for all models is enough.
 

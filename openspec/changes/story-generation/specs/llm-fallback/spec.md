@@ -65,11 +65,16 @@ When every model in the chain has failed, the system SHALL fail the request with
 - **AND** the error lists the three models in order with the kinds `rate_limited`, `timeout` and `invalid_output`
 
 ### Requirement: Configuration errors are not reported as unavailability
-When the model chain cannot be built — no chain is configured, an entry is malformed, or the API key of a listed provider is missing — the system SHALL fail the request with a configuration error that names the missing or invalid setting, not with the "LLM unavailable" error, and SHALL NOT call any model.
+When the model chain cannot be built — no chain is configured, an entry is malformed, or the API key of a listed provider is missing — the system SHALL fail the request with a configuration error that names the missing or invalid setting, not with the "LLM unavailable" error, and SHALL NOT call any model. A request given an empty chain SHALL likewise fail with a configuration error stating that the chain is empty, before any attempt, and not with the "LLM unavailable" error.
 
 #### Scenario: Chain is not configured
 - **WHEN** a request runs while no model chain is configured
 - **THEN** the request fails with an error naming the missing setting
+- **AND** the error is not the "LLM unavailable" error
+
+#### Scenario: Empty chain
+- **WHEN** a request runs on an empty chain
+- **THEN** the request fails with an error stating that the chain is empty
 - **AND** the error is not the "LLM unavailable" error
 
 ### Requirement: Reasoning is kept minimal per model family

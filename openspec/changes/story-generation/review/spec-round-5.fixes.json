@@ -1,0 +1,17 @@
+{
+  "round": 5,
+  "results": [
+    {
+      "id": "R5-01",
+      "status": "fixed",
+      "files": ["specs/story-generation/spec.md", "design.md", "tasks.md"],
+      "note": "A turning points answer must finish with `stop`, matching narratives; added scenario 'Valid JSON with an abnormal finish', a sentence in design decision 3, and a content-filter case in task 3.1. Shares an anchor with R1-06 (year coercion and UTC year) but touches none of that text."
+    },
+    {
+      "id": "R5-02",
+      "status": "fixed",
+      "files": ["specs/llm-fallback/spec.md", "design.md", "tasks.md"],
+      "note": "generateWithFallback rejects an empty chain with a plain configuration error before any attempt (consistent with model-spec.ts:32, which already treats an empty LLM_MODELS as a configuration error). Added scenario 'Empty chain', a sentence in design decision 1 and a test in task 1.4."
+    }
+  ]
+}

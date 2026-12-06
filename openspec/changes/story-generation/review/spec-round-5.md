@@ -1,0 +1,11 @@
+# Spec review — story-generation, round 5 (spec mode)
+
+| severity | spec file:line | issue | why it will bite during implementation | suggested resolution |
+|----------|----------------|-------|----------------------------------------|----------------------|
+| minor | specs/story-generation/spec.md:37 | R5-01: The turning points validation does not say whether the JSON answer must finish with `stop`. Narratives require `stop`. The SDK parses JSON on any non-`tool-calls` finish when the text is non-empty. | One implementer may reject a `content-filter` or `length` answer that holds valid JSON and another may accept it. No test settles which is intended. In practice the case is rare. | State whether a turning points answer must also finish with `stop`, and add that case to the task 3.1 tests. |
+| minor | specs/llm-fallback/spec.md:60 | R5-02: Nothing defines behaviour for an empty chain. `chain ?? modelChain()` passes `[]` through, and the smoke `--model` filter can produce an empty chain. "Every model failed" is then vacuously true, so the call gives `LlmUnavailableError` with no failures. | It is unclear whether this is a configuration error or "unavailable". A mistyped `--model` value reports "LLM unavailable" with no attempts listed. | Either reject an empty chain with a configuration error in `generateWithFallback`, or have the smoke script reject an unknown `--model` id before calling any generator. |
+| nit | specs/story-generation/spec.md:10 | R5-03: The spec does not say outright that the turning points result is returned trimmed (the narrative requirement does say this). | It is unlikely to matter, because Zod `.trim()` returns trimmed values. | Add "and returned trimmed" to the validation sentence. |
+
+## Verdict
+
+Ready to implement. No blocker or major findings remain. The two minor findings each come down to one sentence in the spec or design, and they cover edge paths: a turning points answer that does not finish with `stop` but holds valid JSON, and an explicitly empty chain. The happy-path behaviour stays the same either way. Every Requirement maps to a task, every Impact file (`package.json`, `CLAUDE.md`, `README.md`) is touched by a task, and the design decisions match the specs.

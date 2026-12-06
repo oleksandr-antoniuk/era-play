@@ -19,6 +19,8 @@ Facts already established. Reviewers must not re-derive or re-report these.
 - The second-person rule applies to all three narrator calls (opening, continuation, epilogue), stated in each requirement.
 - Input limits apply to the trimmed text before `sanitizeForPrompt` removes angle brackets; a decision of `<>` is valid and sent as an empty delimiter.
 - The request size estimate is `ceil(UTF-8 bytes / 3)` of system and user text plus the output limit (700 narrator, 600 turning points), stated in the spec Requirement.
+- Both turning points and narratives are accepted only on finish reason `stop`; any other finish counts as a model failure.
+- An empty chain passed to `generateWithFallback` is a configuration error (plain `Error`), never an `LlmUnavailableError`; `parseModelChain` already throws for an empty `LLM_MODELS`.
 
 ## REJECTED BY FIXER
 

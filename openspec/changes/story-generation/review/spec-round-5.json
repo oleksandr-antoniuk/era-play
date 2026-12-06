@@ -1,0 +1,52 @@
+{
+  "change": "story-generation",
+  "round": 5,
+  "verdict": "ready",
+  "findings": [
+    {
+      "id": "R5-01",
+      "severity": "minor",
+      "check": 6,
+      "file": "specs/story-generation/spec.md",
+      "line": 37,
+      "anchor": "Requirement: Turning points output is validated",
+      "issue": "The narrative requirement accepts an answer only on finish reason `stop`, but the turning points requirement says nothing about the finish reason. The AI SDK parses JSON output on any finish reason except `tool-calls` when the text is non-empty, so a turning points answer that finished with `content-filter` or `length` but happens to hold valid JSON within the limits reaches `parse`. Design decision 1 passes `finishReason` to every `parse`, and design decision 3 is silent on it, so one implementer may reject non-`stop` JSON answers and another may accept them.",
+      "impact": "Low in practice: a `length` finish almost always truncates the JSON and fails parsing anyway, and a filtered answer that still validates is rare. The two implementations differ only in that edge, and no test would show which one is intended. That is why this is minor, not major.",
+      "resolution": "State in the requirement whether a turning points answer must also finish with `stop` (matching narratives) or is judged only by its JSON and limits, and add the matching case to the task 3.1 tests (for example `finishReason: \"content-filter\"` with valid JSON).",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    },
+    {
+      "id": "R5-02",
+      "severity": "minor",
+      "check": 3,
+      "file": "specs/llm-fallback/spec.md",
+      "line": 60,
+      "anchor": "Requirement: Whole-chain failure is a distinct error",
+      "issue": "Nothing says what happens when the chain passed in is empty. `modelChain()` never returns an empty list (`parseModelChain` throws `LLM_MODELS lists no models`). But the generators accept an explicit `chain` (`chain ?? modelChain()`, so `[]` is passed through), and the smoke script's `--model` filter produces an empty chain when the id matches no configured model. With zero models, \"every model in the chain has failed\" is vacuously true, so the call gives an `LlmUnavailableError` with an empty `failures` list. Reading \"Configuration errors are not reported as unavailability\" instead points to a configuration error.",
+      "impact": "Only an explicit caller or the smoke script can reach this path, so production requests are unaffected. A mistyped `--model` value would still report \"LLM unavailable\" with no attempts listed, and an implementer has to guess which error is intended.",
+      "resolution": "Either state that `generateWithFallback` rejects an empty chain with a plain configuration error before any attempt, or state in design decision 8 that `--model` with an id not in `LLM_MODELS` makes the script exit non-zero with a message naming the id before it calls a generator.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": ["era-play:src/server/llm/model-spec.ts:32"]
+    },
+    {
+      "id": "R5-03",
+      "severity": "nit",
+      "check": 6,
+      "file": "specs/story-generation/spec.md",
+      "line": 10,
+      "anchor": "Requirement: Turning points for a recognized leader",
+      "issue": "\"The system SHALL return the model's validated answer\" together with \"Text is trimmed before checking\" (line 37) does not say outright whether the returned name, role, titles and summaries are the trimmed text. The narrative requirement does say this (\"returned as the model wrote it, trimmed\").",
+      "impact": "Zod's `.trim()` in the schema from design decision 7 returns trimmed values, and trimmed text is the natural result, so implementations will almost certainly agree. No behaviour that matters would change.",
+      "resolution": "Add \"and returned trimmed\" to the turning points validation sentence, mirroring the narrative requirement.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    }
+  ]
+}

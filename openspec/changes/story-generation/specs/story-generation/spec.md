@@ -34,7 +34,7 @@ When the model answers that the name is not a recognizable real business leader,
 - **THEN** the result is "not recognized" and the stray fields are discarded
 
 ### Requirement: Turning points output is validated
-The system SHALL accept a "recognized" answer only when the name is 1-80 characters, the role is 1-120 characters, there are two or three turning points, each title is 1-120 characters, each summary is 1-300 characters, and each year is a whole number from 1700 to the current year. A year given as a string of digits, such as `"2011"`, SHALL be read as that number. The current year is the server's UTC calendar year at the time of validation. Text is trimmed before checking. An answer that is not valid JSON or breaks any limit SHALL count as a failure of that model.
+The system SHALL accept a turning points answer only when the model reports a normal finish (finish reason `stop`); an answer that ended for any other reason SHALL count as a failure of that model even when its text is valid JSON within the limits. The system SHALL accept a "recognized" answer only when the name is 1-80 characters, the role is 1-120 characters, there are two or three turning points, each title is 1-120 characters, each summary is 1-300 characters, and each year is a whole number from 1700 to the current year. A year given as a string of digits, such as `"2011"`, SHALL be read as that number. The current year is the server's UTC calendar year at the time of validation. Text is trimmed before checking. An answer that is not valid JSON or breaks any limit SHALL count as a failure of that model.
 
 #### Scenario: One turning point only
 - **WHEN** the first model returns a recognized leader with a single turning point
@@ -50,6 +50,10 @@ The system SHALL accept a "recognized" answer only when the name is 1-80 charact
 
 #### Scenario: Not JSON
 - **WHEN** a model returns text that cannot be parsed as JSON
+- **THEN** that answer is rejected and the next model in the chain is tried
+
+#### Scenario: Valid JSON with an abnormal finish
+- **WHEN** a model returns a valid recognized answer within all limits with the finish reason `content-filter`
 - **THEN** that answer is rejected and the next model in the chain is tried
 
 ### Requirement: Opening scenario
