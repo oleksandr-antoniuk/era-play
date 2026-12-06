@@ -16,6 +16,8 @@ Facts already established. Reviewers must not re-derive or re-report these.
 - Hook identity (round 3, R3-01): `useRequest`'s `run`/`retry`/`reset` are stable and the hide cleanups depend only on stable values, so they run only on hide and unmount (design decisions 7, 8; task 2.2).
 - Name length (round 3, R3-02): the name input has no `maxLength`; the length message clears when the name is edited (spec scenarios "Name too long", "Editing clears the length message"; design decision 9).
 - Story list loading (round 4, R4-01/R4-03): the list has its own state union and a guarded effect like the story load (design decision 7); a failed load replaces a list on screen; only the latest response is drawn.
+- Latest-callback ref (round 5, R5-03): `useRequest` writes its `onSuccess` ref in a `useLayoutEffect`, because `react-hooks/refs` rejects ref writes during render (design decision 7, task 2.2).
+- Length check vs API failure (round 5, R5-01): a submit stopped by the length check calls `reset()`, clearing an earlier create failure and its retry control (design decision 9).
 - `not_found` on an action (round 4, R4-02): the server returns it when the owner cookie is missing, before reading the body (`src/server/sessions/service.ts` `loadStory`); spec scenario "Story lost during an action".
 
 ## REJECTED BY FIXER

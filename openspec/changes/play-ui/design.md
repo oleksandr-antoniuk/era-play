@@ -121,7 +121,7 @@ const { pending, failure, run, retry, reset } = useRequest<StoryDto>(onSuccess);
 - It keeps the last `request`; `retry()` calls it again, which re-sends the same body.
 - `run` clears the previous failure; a failure is stored for the component to draw; success calls `onSuccess(data)`. `pending` is false again once the request settles, whatever the outcome, so after a failure the control that sent it is usable next to the retry control; the ref guard keeps a submit and a retry from overlapping.
 - `reset()` clears the failure and `pending`, releases the guard and bumps a generation counter; a request that settles under an older generation is ignored, with no `onSuccess` and no failure. The pages call it when they are hidden, so a response for a page the visitor left neither navigates nor draws a message (spec: "A response for a page the visitor left is dropped"). A choose or decision stored meanwhile is drawn by the load that runs when the story page is shown again.
-- `run`, `retry` and `reset` keep a stable identity across renders: they are `useCallback`s over refs, and `onSuccess` is read from a ref holding the latest callback. The hide cleanups below depend on them, so this is what makes a cleanup run only on hide and unmount, not on the render that stores a failure.
+- `run`, `retry` and `reset` keep a stable identity across renders: they are `useCallback`s over refs, and `onSuccess` is read from a ref holding the latest callback. That ref is written in a `useLayoutEffect` (dependencies `[onSuccess]`), never during render: `react-hooks/refs` rejects a ref write in the hook body, and a `useEffectEvent` function cannot be called from a request started in an event handler. The hide cleanups below depend on them, so this is what makes a cleanup run only on hide and unmount, not on the render that stores a failure.
 
 The story screen uses one instance for both choose and decision, since only one of them is possible in a given status.
 
@@ -148,7 +148,7 @@ After a create, the story page fetches the story again instead of receiving it f
 
 ### 9. Length checks match the server's
 
-`lengthState(value, { min, max })` in `text.ts` returns the trimmed length and `"ok" | "too_short" | "too_long"`. It counts `value.trim().length` — UTF-16 code units after trimming — the same measure `src/server/story/rules.ts` uses, so the client never accepts what the server refuses. Neither the name input nor the decision box has a `maxLength` attribute: it would cut pasted text silently. The decision box says what is wrong with the counter and a disabled submit; the name input with the length message shown on submit, which is cleared when the visitor edits the name.
+`lengthState(value, { min, max })` in `text.ts` returns the trimmed length and `"ok" | "too_short" | "too_long"`. It counts `value.trim().length` — UTF-16 code units after trimming — the same measure `src/server/story/rules.ts` uses, so the client never accepts what the server refuses. Neither the name input nor the decision box has a `maxLength` attribute: it would cut pasted text silently. The decision box says what is wrong with the counter and a disabled submit; the name input with the length message shown on submit, which is cleared when the visitor edits the name. A submit stopped by the length check calls `reset()` before showing the length message, so a failure and retry control from an earlier create are not shown next to it and a retry cannot resend a name other than the one in the input.
 
 ### 10. Markup and styling
 

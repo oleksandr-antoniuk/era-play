@@ -1,0 +1,88 @@
+{
+  "change": "play-ui",
+  "round": 5,
+  "verdict": "ready",
+  "findings": [
+    {
+      "id": "R5-01",
+      "severity": "minor",
+      "check": 6,
+      "file": "specs/play-ui/spec.md",
+      "line": 196,
+      "anchor": "Requirement: Error messages come from the API",
+      "issue": "\"A message SHALL disappear when the visitor sends the next request from the same control\" does not say what happens to a shown API failure (and its retry control) when the visitor submits a name that fails the client length check, which sends no request. Example: create fails with `unknown_leader` or `unreachable`, the visitor edits the name to \"T\" and submits: one implementation keeps the API message (and retry control) next to the new length message, another clears it on any submit. Design decision 7 clears the failure only in `run`, which a length-check failure never calls.",
+      "impact": "Two messages can sit next to the name input at once, and a stale retry control would resend the earlier name while the input shows a different one. Low consequence, so minor rather than major.",
+      "resolution": "State in the spec which applies: either a submit stopped by the length check also clears the API message and retry control (the form calls `reset()` before showing the length message), or the API message stays until the next request. Add a scenario under \"Leader name is checked before sending\" for the chosen behaviour.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    },
+    {
+      "id": "R5-02",
+      "severity": "minor",
+      "check": 2,
+      "file": "specs/play-ui/spec.md",
+      "line": 189,
+      "anchor": "Requirement: Conflict shows the current story",
+      "issue": "Three clauses of this requirement have no scenario and no task verification: \"The page SHALL say the story is loading until that load answers\", \"The notice SHALL stay until the next successful choose or decision\", and \"When that load fails ... a successful retry of it still shows the notice\". The single scenario covers only the successful reload. Task 4.4 checks the notice appearing and going away on leaving, not its clearing by the next successful decision or its survival across a failed reload and retry.",
+      "impact": "The pending \"draw with movedOn\" record (design decision 8) is the most stateful part of the screen and is checked by nobody; a regression where the notice disappears after a retried load, or never clears after the next decision, would pass the manual pass.",
+      "resolution": "Add scenarios: \"Notice clears after the next decision\" (after the moved-on notice, a successful decision removes it) and \"Conflict reload fails\" (the reload after a conflict fails, the failed-load message and retry are shown, and a successful retry shows the story with the notice). Extend task 4.4: after the tab A/B conflict, submit a decision in tab B and see the notice gone; and, with request blocking on `GET /api/sessions/<id>` turned on before submitting the conflicting decision, see the load failure, unblock, retry, and see the notice.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    },
+    {
+      "id": "R5-03",
+      "severity": "minor",
+      "check": 6,
+      "file": "design.md",
+      "line": 124,
+      "anchor": "### 7. `useRequest` — one request at a time, with retry",
+      "issue": "\"`onSuccess` is read from a ref holding the latest callback\" does not say where the ref is written. The usual `latestRef.current = onSuccess` in the hook body is flagged by `react-hooks/refs` (\"Cannot access refs during render\"), which `eslint-config-next` enables, so task 2.2's lint check fails for the obvious implementation. `useEffectEvent` is no fix either: its functions may only be called from effects, while `onSuccess` is called from a request started in an event handler.",
+      "impact": "The implementer finds out only at lint in task 2.2 and then has to choose where to write the ref; the stable-identity guarantee the hide cleanups depend on (KNOWN CONTEXT, round 3) rests on getting this right.",
+      "resolution": "In decision 7 and task 2.2, say the ref is updated in a `useLayoutEffect` (no dependency array, or `[onSuccess]`) and never written during render.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": [
+        "era-play:node_modules/eslint-plugin-react-hooks/cjs/eslint-plugin-react-hooks.production.js:44835",
+        "era-play:node_modules/eslint-plugin-react-hooks/README.md:82-83",
+        "era-play:node_modules/eslint-config-next/dist/index.js:171"
+      ]
+    },
+    {
+      "id": "R5-04",
+      "severity": "nit",
+      "check": 7,
+      "file": "proposal.md",
+      "line": 11,
+      "anchor": "What Changes",
+      "issue": "The proposal says \"the 2-3 turning points as cards\"; the server accepts 1-3 and design.md says the page does not assume a count. The spec (\"each turning point as a card\") is correct.",
+      "impact": "None on the implementation; a reader of the proposal may expect a minimum of two cards.",
+      "resolution": "Change to \"the 1-3 turning points\" or \"the turning points the API returns\".",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": [
+        "era-play:src/server/story/rules.ts:49-53"
+      ]
+    },
+    {
+      "id": "R5-05",
+      "severity": "nit",
+      "check": 7,
+      "file": "proposal.md",
+      "line": 50,
+      "anchor": "Impact",
+      "issue": "Impact says the unit tests cover \"mapping an error code to its message and retry behaviour\"; design decision 6 has no per-code message table (every message is the API's `failure.message`), and tasks 1.1/1.2 test the code-to-reaction table and `parseFailure`.",
+      "impact": "None on the implementation; the proposal describes a message table that the design rejected.",
+      "resolution": "Reword to \"mapping an error code to its reaction, and parsing failed responses\".",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    }
+  ]
+}

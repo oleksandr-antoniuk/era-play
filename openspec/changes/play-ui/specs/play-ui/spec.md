@@ -22,7 +22,7 @@ The home page (`/`) SHALL show a labelled input for a leader's name and a submit
 - **THEN** the name input is empty and usable, no pending status or earlier message is shown, and the story list is loaded again
 
 ### Requirement: Leader name is checked before sending
-The home page SHALL send a name only when it is 2-80 characters after trimming. Otherwise it SHALL send nothing and show a message next to the input stating the allowed length. The input SHALL accept text longer than 80 characters without cutting it. The message SHALL go away when the visitor edits the name.
+The home page SHALL send a name only when it is 2-80 characters after trimming. Otherwise it SHALL send nothing and show a message next to the input stating the allowed length, replacing any message and retry control left by an earlier failed request. The input SHALL accept text longer than 80 characters without cutting it. The message SHALL go away when the visitor edits the name.
 
 #### Scenario: Name too short
 - **WHEN** a visitor submits "T"
@@ -39,6 +39,10 @@ The home page SHALL send a name only when it is 2-80 characters after trimming. 
 #### Scenario: Editing clears the length message
 - **WHEN** the length message is shown and the visitor types in the input
 - **THEN** the message is gone
+
+#### Scenario: Length check after a failed request
+- **WHEN** a create request has failed with `503 llm_unavailable` and its message and retry control are shown, and the visitor changes the name to "T" and submits
+- **THEN** no request is sent, only the length message is shown next to the input, and no retry control is offered
 
 ### Requirement: Home page lists the browser's stories
 Below the input the home page SHALL list the stories the API returns for this browser, in the order returned. Each entry SHALL show the leader's name, the chosen turning point's title and year (or that a turning point is not chosen yet), and the status in words, and SHALL link to `/s/<id>`. When there are no stories the list and its heading SHALL NOT be shown.
@@ -192,8 +196,16 @@ When a choose or decision request fails with `conflict`, the story page SHALL lo
 - **WHEN** a visitor submits a decision for a turn that another tab already answered differently
 - **THEN** the page shows the story with the other tab's decision and the turn that followed it, and a notice that the story has moved on
 
+#### Scenario: Notice clears after the next decision
+- **WHEN** the moved-on notice is shown and the visitor submits a decision that succeeds
+- **THEN** the page shows the next turn and the notice is gone
+
+#### Scenario: Conflict reload fails
+- **WHEN** a decision fails with `conflict` and the load of the story that follows fails
+- **THEN** the page says the story is loading until that load answers, then shows the failed-load message and a retry control; when the retry succeeds, the page shows the story with the moved-on notice
+
 ### Requirement: Error messages come from the API
-For a failure that carries an API error the page SHALL show that error's `message`, except that a `conflict` on a choose or decision shows the moved-on notice instead and a `not_found` on the story page shows the "story not found" view. For a failure with no API error it SHALL show its own message saying the server could not be reached and to try again. A message SHALL disappear when the visitor sends the next request from the same control, or leaves the page.
+For a failure that carries an API error the page SHALL show that error's `message`, except that a `conflict` on a choose or decision shows the moved-on notice instead and a `not_found` on the story page shows the "story not found" view. For a failure with no API error it SHALL show its own message saying the server could not be reached and to try again. A message SHALL disappear when the visitor sends the next request from the same control, submits a name that fails the length check, or leaves the page.
 
 #### Scenario: API message shown
 - **WHEN** a request fails with `{ "error": { "code": "llm_unavailable", "message": "The narrator is unavailable right now. Please try again." } }`

@@ -1,0 +1,13 @@
+# Spec review — play-ui, round 5
+
+| severity | spec file:line | issue | why it will bite during implementation | suggested resolution |
+|----------|----------------|-------|----------------------------------------|----------------------|
+| minor | specs/play-ui/spec.md:196 | "A message SHALL disappear when the visitor sends the next request from the same control" leaves open what a submit stopped by the client length check does to a shown API failure and its retry control (no request is sent). | One implementation shows the API message, its retry control and the length message together; another clears the API failure on any submit. A stale retry would resend a name other than the one in the input. | Say which applies (e.g. a length-check failure also calls `reset()`), and add a scenario under "Leader name is checked before sending". |
+| minor | specs/play-ui/spec.md:189 | "Conflict shows the current story": the loading-until-answered clause, the notice clearing on the next successful action, and the notice surviving a failed reload plus retry have no scenario and no task check (4.4 covers only the basic conflict and leaving). | The pending "draw with movedOn" record, the most stateful part of the screen, goes untested. | Add scenarios "Notice clears after the next decision" and "Conflict reload fails"; extend task 4.4 to exercise both. |
+| minor | design.md:124 | "`onSuccess` is read from a ref holding the latest callback" does not say where the ref is written; writing it in the hook body is flagged by `react-hooks/refs` (enabled by `eslint-config-next`), and `useEffectEvent` cannot be called from an event-started request. | Task 2.2's lint check fails for the usual pattern; the stable identity the hide cleanups rely on depends on getting it right. | State that the ref is updated in a `useLayoutEffect`, never during render. |
+| nit | proposal.md:11 | "the 2-3 turning points" vs. the server's 1-3 and the design's "does not assume a count". | None; misleading for a reader. | "the turning points the API returns". |
+| nit | proposal.md:50 | Impact describes tests for "mapping an error code to its message"; the design has no per-code message table. | None; the proposal keeps a rejected design. | "mapping an error code to its reaction, and parsing failed responses". |
+
+## Verdict
+
+Ready to implement. No blocker or major finding remains: the spec, design and tasks agree on the contract with the `game-sessions` API, every requirement maps to a task, and the failure paths are specified. The three minor findings can be fixed along the way: one gap in when a message is cleared, one under-tested requirement, and one design detail that the lint rule will catch anyway.

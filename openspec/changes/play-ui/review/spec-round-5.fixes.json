@@ -1,0 +1,8 @@
+{
+  "round": 5,
+  "results": [
+    { "id": "R5-01", "status": "fixed", "files": ["specs/play-ui/spec.md", "design.md", "tasks.md"], "note": "A submit stopped by the length check calls reset() first, so only the length message shows and no stale retry remains; stated in the length and error-message requirements, new scenario \"Length check after a failed request\", design decision 9, task 3.1." },
+    { "id": "R5-02", "status": "fixed", "files": ["specs/play-ui/spec.md", "tasks.md"], "note": "Added scenarios \"Notice clears after the next decision\" and \"Conflict reload fails\"; task 4.4 exercises both." },
+    { "id": "R5-03", "status": "fixed", "files": ["design.md", "tasks.md"], "note": "Decision 7 and task 2.2 state the onSuccess ref is written in a useLayoutEffect ([onSuccess]), never during render." }
+  ]
+}
