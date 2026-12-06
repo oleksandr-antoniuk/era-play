@@ -7,11 +7,11 @@ Runs a single LLM request across the priority-ordered chain of free-tier models,
 ## ADDED Requirements
 
 ### Requirement: Models are tried in priority order
-The system SHALL attempt an LLM request on the configured models in their configured order and SHALL return the first accepted answer, together with the identifier of the model that produced it and the input and output token counts of that attempt. A token count the provider does not report SHALL be returned as 0. Models after the one that succeeded SHALL NOT be called.
+The system SHALL attempt an LLM request on the configured models in their configured order and SHALL return the first accepted answer, together with the identifier of the model that produced it and the input and output token counts of that attempt. A model identifier is the `provider:modelId` string, for example `groq:openai/gpt-oss-120b`. A token count the provider does not report SHALL be returned as 0. Models after the one that succeeded SHALL NOT be called.
 
 #### Scenario: First model answers
-- **WHEN** a request runs on a chain of three models and the first model returns an accepted answer
-- **THEN** the result is that answer, attributed to the first model
+- **WHEN** a request runs on a chain of three models, the first being `groq:openai/gpt-oss-120b`, and the first model returns an accepted answer
+- **THEN** the result is that answer, attributed to the model identifier `groq:openai/gpt-oss-120b`
 - **AND** the second and third models are not called
 
 #### Scenario: Later model answers
@@ -57,7 +57,7 @@ The system SHALL abandon an attempt that has not completed within 15 seconds and
 - **THEN** the attempt is aborted and the next model in the chain is tried
 
 ### Requirement: Whole-chain failure is a distinct error
-When every model in the chain has failed, the system SHALL fail the request with an "LLM unavailable" error that callers can tell apart from every other error. The error SHALL list, per model in attempt order, the model identifier and the failure kind: `rate_limited`, `timeout`, `provider_error`, `invalid_output` or `unknown`. No partial answer SHALL be returned.
+When every model in the chain has failed, the system SHALL fail the request with an "LLM unavailable" error that callers can tell apart from every other error. The error SHALL list, per model in attempt order, the model identifier (`provider:modelId`) and the failure kind: `rate_limited`, `timeout`, `provider_error`, `invalid_output` or `unknown`. No partial answer SHALL be returned.
 
 #### Scenario: Every model fails
 - **WHEN** a request runs on a chain of three models, the first is rate-limited, the second times out and the third returns an invalid answer

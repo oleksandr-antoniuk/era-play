@@ -11,6 +11,9 @@ Facts already established. Reviewers must not re-derive or re-report these.
 - Typed leader name (2-80) and canonical leader name (1-80) are deliberately separate limits; docs/spec.md §3 sets the typed one.
 - Token counts the provider leaves `undefined` are returned as 0.
 - Factual accuracy of turning points and the epilogue is checked only by the manual smoke run (task 4.3); the spec guarantees the instructions, not the facts.
+- Model identifiers in results, errors and logs are `provider:modelId` strings (design decision 1).
+- "Plain prose without markup" is an instruction to the narrator only; narratives are never checked or stripped for markup.
+- The worst-case size fixture uses 3-byte characters for every model-written leader and turning-point field and for decisions; only narratives are ASCII.
 
 ## REJECTED BY FIXER
 

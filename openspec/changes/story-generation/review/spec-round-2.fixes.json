@@ -1,0 +1,10 @@
+{
+  "round": 2,
+  "results": [
+    { "id": "R2-02", "status": "fixed", "files": ["specs/story-generation/spec.md", "tasks.md", "design.md"], "note": "Worst-case scenario, task 2.4 and design decision 5 now state that the leader name, role, turning point title and summary are at their length limits and made of 3-byte characters. The conservative fixture holds whatever R2-01 decides, so it does not settle that decision." },
+    { "id": "R2-03", "status": "fixed", "files": ["tasks.md"], "note": "Task 2.3 now checks the opening instructions (120-180 words, second person with the reader as the leader at that moment, closing question) and the continuation's 'consequences of the latest decision' instruction." },
+    { "id": "R2-04", "status": "fixed", "files": ["specs/story-generation/spec.md", "tasks.md"], "note": "Added Scenario 'Model-written turning point contains a closing tag' (summary with </turning_point>, role with </leader>) and the matching check in task 2.3." },
+    { "id": "R2-05", "status": "fixed", "files": ["specs/llm-fallback/spec.md"], "note": "Both Requirements now state the identifier is `provider:modelId` (e.g. `groq:openai/gpt-oss-120b`), following design decision 1; Scenario 'First model answers' uses that form." },
+    { "id": "R2-06", "status": "fixed", "files": ["specs/story-generation/spec.md", "tasks.md"], "note": "'Narrative output is validated' now says the narrator is instructed to write plain prose without markup and the answer is not checked for markup (returned as written, trimmed), per design decisions 4 and 6; added Scenario 'Markup is not checked' and checks in tasks 2.3 and 3.2." }
+  ]
+}
