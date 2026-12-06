@@ -26,6 +26,8 @@ npm run db:migrate   # apply migrations to DATABASE_URL from .env.local
 
 ```
 src/app/                 pages and API route handlers
+src/app/s/[id]/          story page shell (`Suspense` around `StoryScreen`)
+src/client/              browser code: API client, failure rules, hooks, components; imports from `src/server/` only with `import type`
 src/server/env.ts        Zod-validated server environment, parsed on first use
 src/server/db/           Drizzle schema and client (`db()`)
 src/server/llm/          model chain: `parseModelChain` (pure), `modelChain()` (SDK models)

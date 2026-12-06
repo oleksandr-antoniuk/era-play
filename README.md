@@ -40,6 +40,8 @@ npm run dev
 
 ```
 src/app/            routes: pages and API route handlers
+src/app/s/[id]/    the story page shell
+src/client/         browser code: API client, failure rules, hooks, components; imports from `src/server/` only with `import type`
 src/server/env.ts   validated server environment
 src/server/db/      Drizzle schema and client
 src/server/llm/     model chain configuration, fallback runner, reasoning options
@@ -66,6 +68,14 @@ _To be written._
 - **List:** after a create for "Satya Nadella", a list with that owner's jar gave 200 with exactly that story (`choosing`, `updatedAt` set) and no `Set-Cookie`, so the owner-filtered list query ran against Neon.
 - **Play:** choose gave `active` with turn 0; the same choice again returned the story, another index gave 409; the three decisions ended in `finished` with four turns; resending a decision gave 200 with no new turn; a decision on the finished story gave 409; reading mid-story returned the turns with the recorded decision; a browser without the cookie got 404.
 - **Race:** two different decisions for the same turn sent in parallel gave one 200 and one 409, and the story held exactly one next turn.
+
+**Play UI manual pass, 2026-12-06** (`npm run dev` against Neon, real model chain, Chrome driven by script; network failures and API error answers were simulated by wrapping `window.fetch` in the page).
+
+- **Home:** "T" and 81 pasted characters showed the 2-80 message, kept all 81 characters and sent no request; typing removed the message. "Tim Cook" disabled the input with "Finding turning points…", then opened `/s/<id>` with three cards. After the story, "Start a new story" gave an empty, usable input with no status or message and the story in the list.
+- **Play:** a double click on a card sent one choose request. The decision box disabled submit for empty, spaces and 640 characters ("640 of 600 — too long"). A decision of `<b>bold</b> …` was shown literally. Three decisions reached the epilogue (four turns, no box, "Start a new story" link); a reload mid-story showed the same turns and a finished story reopened read-only.
+- **Failures (simulated):** a thrown `fetch` and a `503 llm_unavailable` showed their messages with a retry control, kept the text and left the box usable; a retry after editing the text re-sent the original body three times in total and emptied the box on success. A `400 invalid_input` showed no retry control. A `409` with the story reload blocked showed the failed-load message, and the retry showed the story with the moved-on notice, which was gone after the home page and Back. A `404` on a decision showed "Story not found" with no retry. `/s/123` showed the same view. A blocked list load showed a message with a retry control while the input stayed usable; a blocked story load did the same.
+- **Layout:** the home page and a finished, `choosing` and `active` story measured in a 360 px iframe had no horizontal overflow, no text under 14 px and controls at 16 px at least 44 px high.
+- **Not exercised:** the owner cookie cleared mid-story, a story opened in a second private window, a real two-tab conflict, a non-existent `LLM_MODELS` entry, the `429` daily limit, and opening a listed story while a create is pending.
 
 **Story generation smoke run, 2026-12-06** (`npm run smoke:story`, once per model with `--model`; five turning-point requests and one four-narrative story each).
 

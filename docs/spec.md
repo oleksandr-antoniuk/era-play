@@ -131,7 +131,7 @@ Every result except "not recognized" also names the model that produced it and i
 | `/` | Leader input; list of the visitor's sessions with leader, turning point, status and a resume link |
 | `/s/[id]` | `choosing`: turning point cards. `active`: the story so far and a decision box. `finished`: the full story, the epilogue and a "start a new story" link |
 
-Pages are static shells; client components load and mutate data through the API, so there is one code path for data. Every action has a pending state, and every error code above has a readable message with a retry where retrying makes sense. The layout works on a phone.
+Pages are static shells; client components load and mutate data through the API, so there is one code path for data, and a story page always draws what the server returns. Every action has a pending state, and one request is in flight at a time. A failure shows the API's own message: with a retry control for `llm_unavailable`, `internal` and network failures, without one for `unknown_leader`, `invalid_input` and `rate_limited`. A `conflict` reloads the story with a "moved on" notice, and `not_found` shows a "story not found" view. The home list and the story page say when they are loading and offer a retry when loading fails. Typed text is kept on every failure. The layout works on a phone.
 
 ## 10. Verification
 
