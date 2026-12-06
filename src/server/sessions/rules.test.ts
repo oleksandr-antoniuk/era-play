@@ -43,6 +43,13 @@ describe("request schemas", () => {
     );
     expect(decisionBodySchema.safeParse({ turnIndex: 0, decision: "   " }).success).toBe(false);
   });
+
+  it("rejects NUL in a decision or a leader name", () => {
+    expect(
+      decisionBodySchema.safeParse({ turnIndex: 0, decision: "Cut costs\u0000" }).success,
+    ).toBe(false);
+    expect(createBodySchema.safeParse({ leaderName: "Tim\u0000Cook" }).success).toBe(false);
+  });
 });
 
 describe("planChoice", () => {

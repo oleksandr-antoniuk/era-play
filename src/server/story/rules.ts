@@ -20,13 +20,15 @@ export class StoryInputError extends Error {
 }
 
 // Zod's min/max count code points; the limits here count UTF-16 code units (at most 3 UTF-8 bytes each).
+// Postgres text cannot store U+0000.
 const text = (min: number, max: number) =>
   z
     .string()
     .trim()
     .refine((value) => value.length >= min && value.length <= max, {
       message: `must be ${min}-${max} characters`,
-    });
+    })
+    .refine((value) => !value.includes("\u0000"), { message: "must not contain NUL" });
 
 const year = z.preprocess(
   (value) => (typeof value === "string" && /^\d+$/.test(value) ? Number(value) : value),
