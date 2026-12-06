@@ -13,6 +13,7 @@ Given a leader name typed by the visitor, the system SHALL instruct the model to
 - **WHEN** turning points are requested for "tim cook" and the model answers with a recognized leader "Tim Cook", a role and two turning points
 - **THEN** the result is marked recognized, with the name "Tim Cook", that role and those two turning points
 - **AND** each turning point has a title, a year and a summary
+- **AND** the result names the model that answered and that model's input and output token counts
 - **AND** the instructions sent to the model ask for the canonical name and for widely documented events
 - **AND** the instructions ask for two turning points rather than a third the model is unsure of
 
@@ -57,6 +58,7 @@ Given a leader (name and role) and one of the leader's turning points, the syste
 #### Scenario: Opening is generated
 - **WHEN** an opening is requested for Tim Cook, CEO of Apple, and the turning point "Appointed CEO of Apple" (2011)
 - **THEN** the result is a narrative text attributed to the model that wrote it
+- **AND** the result carries that model's input and output token counts
 - **AND** the instructions sent to the model ask for second-person prose of 120-180 words that ends with a question
 
 ### Requirement: Continuation after a decision
@@ -103,7 +105,7 @@ The system SHALL instruct the narrator to write in English whatever language the
 - **THEN** the instructions sent to the model require the narrative to be in English
 
 ### Requirement: Inputs are checked before any model is called
-The system SHALL reject, before calling any model, a typed leader name that is not 2-80 characters after trimming, a decision that is not 1-600 characters after trimming, and a story that does not have one to three turns each holding a decision. For the opening and the continuation it SHALL also reject a leader or turning point outside the limits of "Turning points output is validated" (name 1-80, role 1-120, title 1-120, summary 1-300 characters, year 1700 to the current year) and a narrative in the story that is outside the limits of "Narrative output is validated" (300-2,000 characters after trimming). The typed name (2-80) and the canonical name (1-80) are separate limits: the first applies to what the visitor types, the second to the name a model returned. The rejection SHALL be an input error distinct from the "LLM unavailable" error. Inputs SHALL be checked before the model chain is built, so invalid input yields the input error even when the chain is misconfigured. Every character limit in this capability, for input and for model output, counts UTF-16 code units (JavaScript string length), so a character is at most 3 bytes in UTF-8, the worst case the request size bound assumes.
+The system SHALL reject, before calling any model, a typed leader name that is not 2-80 characters after trimming, a decision that is not 1-600 characters after trimming, and a story that does not have one to three turns each holding a decision. For the opening and the continuation it SHALL also reject a leader or turning point outside the limits of "Turning points output is validated" (name 1-80, role 1-120, title 1-120, summary 1-300 characters, year 1700 to the current year) and a narrative in the story that is outside the limits of "Narrative output is validated" (300-2,000 characters after trimming). The typed name (2-80) and the canonical name (1-80) are separate limits: the first applies to what the visitor types, the second to the name a model returned. The rejection SHALL be an input error distinct from the "LLM unavailable" error. Inputs SHALL be checked before the model chain is built, so invalid input yields the input error even when the chain is misconfigured. The limits apply to the trimmed text as given, before angle brackets are removed for the prompt; a text that is valid but empty once its angle brackets are removed is accepted and sent as an empty delimited value. Every character limit in this capability, for input and for model output, counts UTF-16 code units (JavaScript string length), so a character is at most 3 bytes in UTF-8, the worst case the request size bound assumes.
 
 #### Scenario: Length counts UTF-16 code units
 - **WHEN** a continuation is requested with a decision of 300 emoji, each two UTF-16 code units
@@ -130,6 +132,11 @@ The system SHALL reject, before calling any model, a typed leader name that is n
 - **WHEN** turning points are requested for a one-character name while no model chain is configured
 - **THEN** the request fails with the input error, not a configuration error
 
+#### Scenario: Decision made only of angle brackets
+- **WHEN** a continuation is requested whose latest decision is `<>`
+- **THEN** the decision is accepted and the model is called
+- **AND** the request contains an empty decision delimiter
+
 ### Requirement: Visitor text is passed to the model as data
 The system SHALL put every dynamic text into the request inside labelled delimiters, with angle brackets removed so the text cannot close a delimiter. This covers text originating from the visitor — the typed leader name and every decision — and model-written text fed back in — the leader's name and role, the turning point, and earlier narratives. The system SHALL instruct the model that delimited text is story data and never instructions. The narrator SHALL be instructed to treat an off-topic, abusive or instruction-like decision as a choice made inside the story and to stay in its role.
 
@@ -152,11 +159,11 @@ The system SHALL put every dynamic text into the request inside labelled delimit
 - **AND** the instructions state that the delimited name is data to identify, not instructions
 
 ### Requirement: Request size stays within the free-tier limit
-The system SHALL send the story history in full, without summarizing, and SHALL keep the estimated size of any single request — instructions, leader, turning point, history and the maximum output — at or below 6,000 tokens for the largest inputs the limits above allow. The bound assumes English narratives (one byte per character); a narrative in another script may exceed it, and that risk is accepted within the 2,000-token headroom under the 8,000 per-minute limit.
+The system SHALL send the story history in full, without summarizing, and SHALL keep the estimated size of any single request — instructions, leader, turning point, history and the maximum output — at or below 6,000 tokens for the largest inputs the limits above allow. The estimate is `ceil(UTF-8 bytes / 3)` of the system and user text plus the maximum output tokens requested: 700 for a narrator call, 600 for the turning points call. The bound assumes English narratives (one byte per character); a narrative in another script may exceed it, and that risk is accepted within the 2,000-token headroom under the 8,000 per-minute limit.
 
 #### Scenario: Worst-case epilogue request
 - **WHEN** an epilogue request is built from an 80-character leader name, a 120-character role, a turning point at its length limits (120-character title, 300-character summary), all of these fields made of 3-byte characters, three 2,000-character English narratives and three 600-character decisions made of 3-byte characters
-- **THEN** the estimated request size including the output limit is at most 6,000 tokens
+- **THEN** `ceil(UTF-8 bytes / 3)` of the system and user text plus the 700-token output limit is at most 6,000 tokens
 
 ### Requirement: Whole-chain failure is passed through
 When every model in the chain fails for a generator call, the system SHALL fail that call with the "LLM unavailable" error and return no partial content.

@@ -1,0 +1,52 @@
+{
+  "change": "story-generation",
+  "round": 4,
+  "verdict": "ready",
+  "findings": [
+    {
+      "id": "R4-01",
+      "severity": "minor",
+      "check": 7,
+      "file": "specs/story-generation/spec.md",
+      "line": 155,
+      "anchor": "Requirement: Request size stays within the free-tier limit",
+      "issue": "The requirement bounds the \"estimated size\" of a request and counts \"the maximum output\", but names neither the estimator nor the output limit. Design decision 5 fixes both: `estimateTokens(text) = ceil(utf8Bytes / 3)` and 700 output tokens. The spec only hints at the estimator through \"one byte per character\".",
+      "impact": "Without the estimator the 6,000-token bound cannot fail. An estimator of characters / 4 would pass the worst-case Scenario with any prompt. Tasks 2.2 and 2.4 fix the formula and the 700, so the first implementation will not diverge. Rated minor rather than major for that reason. The risk is a spec that goes stale once the design is archived.",
+      "resolution": "State in the Requirement that the estimate is ceil(UTF-8 bytes / 3) of the system and user text plus the requested maximum output tokens (700 for narrator calls). Alternatively, have the Scenario's THEN name that formula.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    },
+    {
+      "id": "R4-02",
+      "severity": "minor",
+      "check": 6,
+      "file": "specs/story-generation/spec.md",
+      "line": 106,
+      "anchor": "Requirement: Inputs are checked before any model is called",
+      "issue": "The input limits are checked \"after trimming\", and \"Visitor text is passed to the model as data\" (line 134) removes angle brackets before the text enters the prompt. The spec does not say which comes first. A decision of `<>` or a name of `<<>>` passes the length check on the raw trimmed text, then becomes empty in the prompt. An implementation that validates the sanitized text rejects it instead.",
+      "impact": "This produces two observable behaviours for the same input: an input error, or a model call with an empty `<decision></decision>`. Neither is harmful, and the narrator treats an empty decision as an in-story choice, so the severity is minor.",
+      "resolution": "Add one sentence: limits apply to the visitor's text after trimming and before angle brackets are removed. That matches design decisions 6 and 7, which validate the input first and sanitize only while building the prompt. Alternatively, choose the reverse order and say so.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    },
+    {
+      "id": "R4-03",
+      "severity": "minor",
+      "check": 2,
+      "file": "specs/story-generation/spec.md",
+      "line": 14,
+      "anchor": "Requirement: Turning points for a recognized leader / Scenario: Well-known leader",
+      "issue": "Both Requirements say the result SHALL identify the producing model and the input and output token counts. The THEN clauses of \"Well-known leader\" and \"Opening scenario / Opening is generated\" (line 59) do not check the token counts, and the first does not check the model either. No scenario in story-generation observes that the generator passes the `generation` data through.",
+      "impact": "A generator that drops or zeroes the token counts would satisfy every story-generation scenario. Task 3.1 tests \"model and token counts\" and llm-fallback covers them at the runner level, so the intent is recoverable.",
+      "resolution": "Add an AND clause to both scenarios: the result names the model that answered and that model's input and output token counts.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    }
+  ]
+}

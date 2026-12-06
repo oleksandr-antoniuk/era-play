@@ -1,0 +1,8 @@
+{
+  "round": 4,
+  "results": [
+    { "id": "R4-01", "status": "fixed", "files": ["specs/story-generation/spec.md"], "note": "Request size Requirement names the estimator ceil(UTF-8 bytes / 3) of system and user text plus the requested output limit (700 narrator, 600 turning points, per design decision 5 and task 3.1); the worst-case Scenario's THEN states the formula with 700. Tasks 2.2 and 2.4 already pin both." },
+    { "id": "R4-02", "status": "fixed", "files": ["specs/story-generation/spec.md", "tasks.md"], "note": "Different issue from R1-04 (chain-build order), which is kept unchanged. Inputs Requirement now says limits apply to the trimmed text before angle brackets are removed, and a text empty after removal is sent as an empty delimited value, matching design decisions 6 (sanitize while building the prompt) and 7 (validate first). Scenario 'Decision made only of angle brackets' added; task 3.3 tests it." },
+    { "id": "R4-03", "status": "fixed", "files": ["specs/story-generation/spec.md", "tasks.md"], "note": "AND clauses added to 'Well-known leader' (model and input/output token counts) and 'Opening is generated' (token counts). Task 3.2 now checks token counts on the accepted narrative; task 3.1 already did." }
+  ]
+}

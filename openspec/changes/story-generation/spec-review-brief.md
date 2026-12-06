@@ -17,6 +17,8 @@ Facts already established. Reviewers must not re-derive or re-report these.
 - Every character limit counts UTF-16 code units (JavaScript string length, Zod's default), so 3 UTF-8 bytes per character is the true worst case.
 - A "not recognized" turning points result is `{ recognized: false }` with no `generation` (design decision 7 signature).
 - The second-person rule applies to all three narrator calls (opening, continuation, epilogue), stated in each requirement.
+- Input limits apply to the trimmed text before `sanitizeForPrompt` removes angle brackets; a decision of `<>` is valid and sent as an empty delimiter.
+- The request size estimate is `ceil(UTF-8 bytes / 3)` of system and user text plus the output limit (700 narrator, 600 turning points), stated in the spec Requirement.
 
 ## REJECTED BY FIXER
 
