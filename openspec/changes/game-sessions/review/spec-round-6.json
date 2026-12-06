@@ -1,0 +1,37 @@
+{
+  "change": "game-sessions",
+  "round": 6,
+  "verdict": "ready",
+  "findings": [
+    {
+      "id": "R6-01",
+      "severity": "nit",
+      "check": 6,
+      "file": "specs/game-sessions/spec.md",
+      "line": 45,
+      "anchor": "Requirement: List the owner's stories",
+      "issue": "The list requirement names the body (`{ \"sessions\": [...] }`) but not the status code, while every other success path states its status (`201` for creation, `200` for read, choose and decide).",
+      "impact": "Every implementer will use `Response.json` with its default 200, so no implementation changes; the gap only shows when a reader looks for the status to assert on.",
+      "resolution": "Write \"`GET /api/sessions` SHALL respond `200` with `{ \"sessions\": [...] }` …\".",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    },
+    {
+      "id": "R6-02",
+      "severity": "nit",
+      "check": 7,
+      "file": "proposal.md",
+      "line": 14,
+      "anchor": "What Changes",
+      "issue": "The proposal lists six error codes (\"invalid input, not found, conflict, unknown leader, rate limited …, narrator unavailable\"); the spec ('Errors have one shape') defines a seventh, `internal` 500, which the proposal mentions only under Docs.",
+      "impact": "No implementation changes: the spec and design decision 8 both define `internal`. A reader of the proposal alone gets an incomplete code list.",
+      "resolution": "Add \"and an internal error for anything unexpected, with no details\" to the error-code bullet.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    }
+  ]
+}
