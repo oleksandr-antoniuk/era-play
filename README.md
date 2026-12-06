@@ -2,6 +2,8 @@
 
 Step into the shoes of a famous business leader, pick a real turning point in their career, and decide what happens next. An AI narrator plays out the consequences over a few rounds; sessions are saved and can be resumed.
 
+**Live demo:** https://era-play.vercel.app/
+
 ## Stack
 
 | Layer | Choice |
@@ -54,13 +56,51 @@ openspec/           specs and change proposals (OpenSpec)
 
 ## Technical decisions
 
-_To be written._
+**One Next.js app on free tiers.** Next.js 16 serves the pages and a small JSON API from Route Handlers; Neon Postgres stores the stories; Groq serves the models; Vercel hosts it all. One deploy, no paid service, no separate backend to run.
+
+**Layers inside the app.** Route Handlers only parse the request and map the result to a response. The game lives in `src/server/sessions/`: pure state rules (`planChoice`, `planDecision`), a data-access store and a service that orders the checks, calls the model and writes. Story generation (`src/server/story/`) and the model chain (`src/server/llm/`) are separate modules. Dependencies are function parameters with production defaults, so the service is unit-tested with an in-memory store and fake generators.
+
+**Server-owned state machine.** A story moves `choosing → active → finished`: a turning point is chosen once, three decisions follow, the third one produces the epilogue. The server decides every transition; the client only renders the story it gets back. A failed model call writes nothing, so every action can be retried as is, and repeating an already applied choice or decision returns the current story instead of an error.
+
+**Two tables, atomic writes, a primary key as the race guard.** `sessions` holds the leader, the turning points (`jsonb`) and the status; `turns` holds each narrative with the decision that answered it. The `neon-http` driver has no interactive transactions, so each action is one `db().batch` written after the model call. Two requests deciding the same turn both try to insert the same `(session_id, idx)`; the second batch fails on the primary key and rolls back, and the service re-reads the story and answers 200 (same decision) or 409 (a different one).
+
+**Anonymous ownership instead of accounts.** The first created story sets an `era_owner` cookie with a random UUID (HttpOnly, `SameSite=Lax`, one year). Every query filters by it, so a story of another browser reads as "not found". Resuming works per browser, which is enough for the challenge; a login was out of scope. Creation is capped at 10 stories per owner per day to protect the free model quota.
+
+**A fallback chain of free models.** Free tiers have small per-model limits (requests, tokens per minute, tokens per day), so `LLM_MODELS` lists several models in priority order (`gpt-oss-120b`, `qwen3.8-27b`, `gpt-oss-20b`). `generateWithFallback` is the only place that calls a model: one attempt per model with a 15 s timeout and no same-model retries, and it moves on after a rate limit, a provider error, a timeout or an answer that fails validation. When the whole chain fails the API answers `503` and the UI offers a retry. Reasoning effort is set per model family (`low` on `gpt-oss`, off on Qwen) to save tokens and latency.
+
+**Validated model output.** Turning points come back in JSON mode and are checked by a Zod schema with every limit (2-3 points, a real year, field lengths); a leader the model does not recognize is refused and nothing is saved. Narratives are plain text checked for length and a clean finish. All limits and schemas live in one module, `src/server/story/rules.ts`; request bodies, prompts and the turn-index check in the database import them from there.
+
+**Untrusted user text.** Names and decisions are length-capped, stripped of angle brackets and passed inside XML-style tags that the system prompt declares data, not instructions. A decision that tries to steer the model is narrated as an in-story act. Narratives render as plain text, never HTML. Each request stays under about 1,500 tokens, far below the 8,000 tokens-per-minute free-tier limit.
+
+**Simple client.** Pages are static shells; client components fetch the API through a client that never throws and returns a typed result. One table maps each failure to a message and decides whether it offers a retry. There is no client state library and no streaming: a turn arrives in about a second, so a "The narrator is writing…" state is enough.
+
+**Known limits.** The model can still get facts wrong, mostly dates for lesser-known leaders (see the smoke runs below); nothing grounds the turning points in an external source. A cleared cookie loses access to the stories. The daily rate limit counts and inserts in separate statements, so parallel requests can exceed it slightly.
 
 ## How AI was used during development
 
-_To be written._
+The app was built with Claude Code as the coding agent, inside a spec-first workflow ([OpenSpec](https://github.com/Fission-AI/OpenSpec)):
+
+1. **Overall spec first.** `docs/spec.md` fixed the user flow, game rules, state machine, data model and API before any code, so each later step had a fixed target.
+2. **One change per slice.** The work was split into three changes: `story-generation` (model chain, prompts, generators), `game-sessions` (database, owner cookie, API) and `play-ui` (pages and components). For each one the agent drafted a proposal, a design with the alternatives it rejected, requirement scenarios and a task list (`openspec/changes/archive/`, `openspec/changes/play-ui/`).
+3. **Spec review before code.** Separate reviewer agents checked each spec against the code it builds on and against the other specs; a fixer agent resolved the findings, round after round, until no blocking finding remained: 7 rounds for `story-generation`, 6 for `game-sessions`, 5 for `play-ui`. The review notes are committed next to each change.
+4. **Implementation against the tasks.** The agent implemented the tasks one by one, with unit tests for the pure logic, and ran `npm run verify` (lint, typecheck, tests, build) before closing each task.
+5. **Code review.** `game-sessions` also got a multi-lens code review (rules and check order, persistence and races, HTTP and cookie, tests, docs, scope, red team). Its findings became separate `fix(...)` commits, for example a single-statement read of a story and its turns and exhaustive `switch`es over plan kinds.
+6. **Checks against the real world.** The agent ran the smoke script against the real models and drove the dev server with `curl` and a browser. The results, including wrong facts and broken word limits, are recorded below as they were, not tuned away.
+
+**Division of work.** The agent wrote nearly all of the code, specs, tests and docs. I set the direction and made the decisions:
+
+- **Constraints up front.** I chose the stack and the free-only services, fixed the 4-hour scope (no accounts, no streaming, three decisions per story) and wrote the project rules the agent follows in `CLAUDE.md`: module boundaries, how model calls and user text are handled, and when work counts as done.
+- **Gates between steps.** No code before the specs passed review, and no change closed before `npm run verify` and a manual run.
+- **Review triage.** Not every finding is worth fixing in a timebox. I decided which to fix and which to accept as documented trade-offs, such as the slightly leaky daily limit and a possible duplicate model call when two requests race.
+- **Judging the output.** I read the generated stories and fact-checked the turning points. That found the wrong dates and the one-point answers, and led to the "two to three turning points" fix.
+
+What worked: the spec reviews caught most contract gaps (status codes, check order, race handling) before they became code, so the implementation needed few rewrites. What still needs a human: factual accuracy. The model writes confident, plausible history, and only reading it catches the errors.
 
 ## How the results were verified
+
+Automated: `npm run verify` runs ESLint, `tsc --noEmit`, 193 Vitest unit tests (state rules, service with a fake store and fake models, fallback classification, prompt building, schemas, client failure rules) and the production build. Tests make no network calls. Manual and live checks:
+
+**Production check, 2026-12-06** (https://era-play.vercel.app, `curl` with a cookie jar). `/api/health` reported the database and the three-model chain as ok; "Tim Cook" gave 201 with two turning points (CEO in 2011, Apple Watch in 2014); choose and three decisions each answered 200 in 1.2-1.7 s and ended `finished` with four turns (159, 206, 221 and 267 words); the list showed the finished story; the same story without the cookie gave 404.
 
 **Game sessions manual pass, 2026-12-06** (`npm run dev` against Neon, `curl` with cookie jars, real model chain).
 
