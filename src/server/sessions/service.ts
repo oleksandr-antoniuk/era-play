@@ -64,6 +64,10 @@ function unresolvedRace(): never {
   throw new Error("lost race could not be resolved");
 }
 
+function unhandledPlan(plan: never): never {
+  throw new Error(`unhandled plan: ${JSON.stringify(plan)}`);
+}
+
 export async function createSession(
   ownerId: string,
   body: unknown,
@@ -113,9 +117,18 @@ export async function chooseTurningPoint(
   const { pointIndex } = parseBody(chooseBodySchema, body);
 
   const plan = planChoice(story.session, pointIndex);
-  if (plan.kind === "invalid") throw new ApiError("invalid_input");
-  if (plan.kind === "conflict") throw new ApiError("conflict");
-  if (plan.kind === "current") return toDto(story);
+  switch (plan.kind) {
+    case "invalid":
+      throw new ApiError("invalid_input");
+    case "conflict":
+      throw new ApiError("conflict");
+    case "current":
+      return toDto(story);
+    case "generate":
+      break;
+    default:
+      return unhandledPlan(plan);
+  }
 
   const { session } = story;
   const opening = await generators.writeOpening({
@@ -132,9 +145,17 @@ export async function chooseTurningPoint(
   const stored = await loadStory(store, ownerId, id);
   if (result === "stored") return toDto(stored);
   const replan = planChoice(stored.session, pointIndex);
-  if (replan.kind === "current") return toDto(stored);
-  if (replan.kind === "generate") unresolvedRace();
-  throw new ApiError("conflict");
+  switch (replan.kind) {
+    case "current":
+      return toDto(stored);
+    case "generate":
+      return unresolvedRace();
+    case "invalid":
+    case "conflict":
+      throw new ApiError("conflict");
+    default:
+      return unhandledPlan(replan);
+  }
 }
 
 export async function submitDecision(
@@ -172,7 +193,14 @@ export async function submitDecision(
   const stored = await loadStory(store, ownerId, id);
   if (result === "stored") return toDto(stored);
   const replan = planDecision(stored.session, stored.turns, turnIndex, decision);
-  if (replan.kind === "current") return toDto(stored);
-  if (replan.kind === "generate") unresolvedRace();
-  throw new ApiError("conflict");
+  switch (replan.kind) {
+    case "current":
+      return toDto(stored);
+    case "generate":
+      return unresolvedRace();
+    case "conflict":
+      throw new ApiError("conflict");
+    default:
+      return unhandledPlan(replan);
+  }
 }
