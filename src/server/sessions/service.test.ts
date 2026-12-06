@@ -150,6 +150,18 @@ describe("listSessions", () => {
     expect(list[0].turningPoint).toBeNull();
   });
 
+  it("puts a story whose decision was just submitted first", async () => {
+    let clock = NOW;
+    const s = setup(() => clock);
+    const played = await started(s);
+    clock = new Date(NOW.getTime() + HOUR);
+    const other = await started(s);
+    clock = new Date(NOW.getTime() + 2 * HOUR);
+    const story = await decide(s, played, 0);
+    expect(story.updatedAt).toBe(clock.toISOString());
+    expect((await listSessions(OWNER, s.deps)).map((entry) => entry.id)).toEqual([played, other]);
+  });
+
   it("returns [] for no owner without touching the store", async () => {
     const s = setup();
     const spy = vi.spyOn(s.store, "listByOwner");
@@ -175,6 +187,15 @@ describe("unreachable stories", () => {
     }
     expect(generatorCalls(s)).toBe(before);
     expect(s.store.writes).toBe(writes);
+  });
+
+  it("rejects a malformed id before querying the store", async () => {
+    const s = setup();
+    const spy = vi.spyOn(s.store, "findForOwner");
+    expect(await code(getSession(OWNER, "123", s.deps))).toBe("not_found");
+    expect(await code(chooseTurningPoint(OWNER, "123", {}, s.deps))).toBe("not_found");
+    expect(await code(submitDecision(OWNER, "123", {}, s.deps))).toBe("not_found");
+    expect(spy).not.toHaveBeenCalled();
   });
 });
 
@@ -273,6 +294,23 @@ describe("submitDecision", () => {
       expect.objectContaining({ turns: [{ narrative: "opening", decision: "cut it" }] }),
     );
     expect((await getSession(OWNER, id, s.deps)).turns[0].decision).toBe("cut it");
+  });
+
+  it("writes a later turn from the chosen point and every earlier decision", async () => {
+    const s = setup();
+    const { id } = await createSession(OWNER, { leaderName: "Tim Cook" }, s.deps);
+    await chooseTurningPoint(OWNER, id, { pointIndex: 1 }, s.deps);
+    await decide(s, id, 0, "first");
+    await decide(s, id, 1, "second");
+    expect(s.generators.writeContinuation).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        turningPoint: points[1],
+        turns: [
+          { narrative: "opening", decision: "first" },
+          { narrative: "turn 1", decision: "second" },
+        ],
+      }),
+    );
   });
 
   it("finishes the story with the third decision", async () => {
