@@ -1,0 +1,17 @@
+{
+  "round": 6,
+  "results": [
+    {
+      "id": "R6-01",
+      "status": "fixed",
+      "files": ["specs/llm-fallback/spec.md", "tasks.md"],
+      "note": "Requirement now classifies NoObjectGeneratedError/NoOutputGeneratedError as invalid_output (as design decision 1 says); added scenario 'Answer the SDK cannot parse'; task 1.2 classifier tests cover both SDK errors."
+    },
+    {
+      "id": "R6-02",
+      "status": "fixed",
+      "files": ["specs/llm-fallback/spec.md", "tasks.md"],
+      "note": "Added scenario 'Unparseable answer is logged without its text'; task 1.4 log test adds a JSON-mode non-JSON answer with a marker, classified invalid_output, absent from every console.warn output."
+    }
+  ]
+}

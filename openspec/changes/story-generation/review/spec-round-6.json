@@ -1,0 +1,58 @@
+{
+  "change": "story-generation",
+  "round": 6,
+  "verdict": "ready",
+  "findings": [
+    {
+      "id": "R6-01",
+      "severity": "minor",
+      "check": 7,
+      "file": "specs/llm-fallback/spec.md",
+      "line": 27,
+      "anchor": "Requirement: A failed attempt moves on to the next model",
+      "issue": "The spec maps 'an answer the caller's validation rejects' to a failure, and the kinds list includes `invalid_output`, but it never says which kind an answer the SDK itself rejects gets: non-JSON text in JSON mode (`NoObjectGeneratedError`) or no parsed output (`NoOutputGeneratedError`). Design decision 1 classifies 'the SDK's no-output/JSON-parse errors' as `invalid_output`; the spec does not reflect it, and task 1.2's classifier tests cover only a 429, a 500, a timeout, `InvalidOutputError` and a plain `Error`.",
+      "impact": "An implementer following the spec alone can let those SDK errors fall through to `unknown`; the 'Not JSON' scenario still passes (it only requires moving on), so the misclassification goes unnoticed and the `LlmUnavailableError` failures list and logs report `unknown` for the most common invalid answer on JSON mode. Minor because fallback behaviour is unaffected; only the reported kind diverges.",
+      "resolution": "State in the Requirement that an answer the SDK cannot parse or that yields no output counts as `invalid_output`, as design decision 1 says, and add `NoObjectGeneratedError` and `NoOutputGeneratedError` cases to the task 1.2 classifier tests (or a 'Not JSON' fallback test in 1.4 asserting the kind `invalid_output`).",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": [
+        "node_modules/ai/dist/index.js:1246-1253",
+        "node_modules/ai/dist/default-stop-condition-DMqqhFyz.js:2677-2679"
+      ]
+    },
+    {
+      "id": "R6-02",
+      "severity": "minor",
+      "check": 1,
+      "file": "specs/llm-fallback/spec.md",
+      "line": 96,
+      "anchor": "Requirement: Failed attempts are logged without request content",
+      "issue": "The 'no model answer in the log' rule is verified only on the path where `parse` rejects (task 1.4: a marker string that `parse` rejects). On the SDK path, a non-JSON answer throws `NoObjectGeneratedError`, which carries the raw `text` as a property and a `JSONParseError` cause whose message is `JSON parsing failed: Text: ${text}`. Logging the error object or its cause, a natural thing to do for diagnostics, leaks the answer, and no task would catch it.",
+      "impact": "The most likely leak of the model's answer into logs is on the one path the tests skip. Minor because the spec text already forbids it and design decision 1 restricts the log to model, kind and status.",
+      "resolution": "Extend the task 1.4 log test: a JSON-mode attempt whose mock returns non-JSON text containing the marker is classified `invalid_output`, and no `console.warn` output contains the marker.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": [
+        "node_modules/ai/dist/index.js:1248-1253",
+        "node_modules/@ai-sdk/provider/dist/index.js:260"
+      ]
+    },
+    {
+      "id": "R6-03",
+      "severity": "nit",
+      "check": 7,
+      "file": "specs/llm-fallback/spec.md",
+      "line": 81,
+      "anchor": "Requirement: Reasoning is kept minimal per model family",
+      "issue": "The spec matches 'Groq `openai/gpt-oss-*` models'; design decision 2's table matches `openai/gpt-oss*` (no hyphen).",
+      "impact": "Differs only for a hypothetical id `openai/gpt-oss` or `openai/gpt-ossX`; no configured or catalog model is affected.",
+      "resolution": "Use the same prefix in both documents, `openai/gpt-oss-`.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    }
+  ]
+}

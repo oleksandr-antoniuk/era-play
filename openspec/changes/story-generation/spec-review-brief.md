@@ -21,6 +21,7 @@ Facts already established. Reviewers must not re-derive or re-report these.
 - The request size estimate is `ceil(UTF-8 bytes / 3)` of system and user text plus the output limit (700 narrator, 600 turning points), stated in the spec Requirement.
 - Both turning points and narratives are accepted only on finish reason `stop`; any other finish counts as a model failure.
 - An empty chain passed to `generateWithFallback` is a configuration error (plain `Error`), never an `LlmUnavailableError`; `parseModelChain` already throws for an empty `LLM_MODELS`.
+- SDK parse failures (`NoObjectGeneratedError`, `NoOutputGeneratedError`) are `invalid_output`; they carry the raw answer (`text`, `JSONParseError` cause message), so the log test covers that path with a marker (tasks 1.2, 1.4).
 
 ## REJECTED BY FIXER
 

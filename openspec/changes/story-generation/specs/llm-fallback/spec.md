@@ -24,7 +24,7 @@ The system SHALL attempt an LLM request on the configured models in their config
 - **THEN** the missing count is 0 in the result
 
 ### Requirement: A failed attempt moves on to the next model
-The system SHALL treat each of the following as a failure of the current model and continue with the next model in the chain: a rate-limit response, any other provider error, a timeout, an answer the caller's validation rejects, and any other error raised during the attempt (kind `unknown`).
+The system SHALL treat each of the following as a failure of the current model and continue with the next model in the chain: a rate-limit response, any other provider error, a timeout, an answer the caller's validation rejects, and any other error raised during the attempt (kind `unknown`). An answer the SDK cannot parse as JSON or that yields no output (`NoObjectGeneratedError`, `NoOutputGeneratedError`) SHALL be classified `invalid_output`, like an answer the caller's validation rejects.
 
 #### Scenario: Rate limit
 - **WHEN** a model responds that its rate limit is reached
@@ -37,6 +37,10 @@ The system SHALL treat each of the following as a failure of the current model a
 #### Scenario: Invalid answer
 - **WHEN** a model returns an answer that the caller's validation rejects
 - **THEN** the answer is discarded and the next model in the chain is tried
+
+#### Scenario: Answer the SDK cannot parse
+- **WHEN** a model asked for JSON returns text that is not JSON
+- **THEN** the attempt is recorded with the kind `invalid_output` and the next model in the chain is tried
 
 #### Scenario: Unclassified error
 - **WHEN** the caller's validation throws an unexpected error such as a `TypeError`
@@ -104,3 +108,8 @@ The system SHALL write one server log entry per failed attempt containing the mo
 - **WHEN** a model's answer is rejected by the caller's validation
 - **THEN** a log entry names that model and the kind `invalid_output`
 - **AND** the entry contains no part of the model's answer
+
+#### Scenario: Unparseable answer is logged without its text
+- **WHEN** a model asked for JSON returns non-JSON text and the SDK rejects it
+- **THEN** a log entry names that model and the kind `invalid_output`
+- **AND** the entry contains no part of the model's answer, although the SDK error carries it
