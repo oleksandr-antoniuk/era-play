@@ -1,15 +1,26 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createGroq } from "@ai-sdk/groq";
 import type { LanguageModel } from "ai";
-import { serverEnv } from "@/server/env";
-import { parseModelChain, type LlmProvider, type ModelSpec } from "./model-spec";
+import { serverEnv, type ServerEnv } from "@/server/env";
+import { modelLabel, parseModelChain, type LlmProvider, type ModelSpec } from "./model-spec";
 
 export type ChainModel = ModelSpec & { model: LanguageModel };
 
-const API_KEY_ENV = {
-  groq: "GROQ_API_KEY",
-  google: "GOOGLE_GENERATIVE_AI_API_KEY",
-} as const satisfies Record<LlmProvider, string>;
+type Provider = {
+  apiKeyEnv: keyof ServerEnv;
+  create: (apiKey: string, modelId: string) => LanguageModel;
+};
+
+const PROVIDERS: Record<LlmProvider, Provider> = {
+  groq: {
+    apiKeyEnv: "GROQ_API_KEY",
+    create: (apiKey, modelId) => createGroq({ apiKey })(modelId),
+  },
+  google: {
+    apiKeyEnv: "GOOGLE_GENERATIVE_AI_API_KEY",
+    create: (apiKey, modelId) => createGoogleGenerativeAI({ apiKey })(modelId),
+  },
+};
 
 export function configuredModelSpecs(): ModelSpec[] {
   const { LLM_MODELS } = serverEnv();
@@ -22,16 +33,13 @@ export function modelChain(): ChainModel[] {
   const env = serverEnv();
 
   return configuredModelSpecs().map((spec) => {
-    const apiKey = env[API_KEY_ENV[spec.provider]];
+    const provider = PROVIDERS[spec.provider];
+    const apiKey = env[provider.apiKeyEnv];
     if (!apiKey) {
       throw new Error(
-        `${API_KEY_ENV[spec.provider]} is not set but LLM_MODELS uses ${spec.provider}:${spec.modelId}`,
+        `${provider.apiKeyEnv} is not set but LLM_MODELS uses ${modelLabel(spec)}`,
       );
     }
-    const model =
-      spec.provider === "groq"
-        ? createGroq({ apiKey })(spec.modelId)
-        : createGoogleGenerativeAI({ apiKey })(spec.modelId);
-    return { ...spec, model };
+    return { ...spec, model: provider.create(apiKey, spec.modelId) };
   });
 }

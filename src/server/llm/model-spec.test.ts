@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseModelChain } from "./model-spec";
+import { modelLabel, parseModelChain } from "./model-spec";
 
 describe("parseModelChain", () => {
   it("keeps priority order and tolerates whitespace", () => {
@@ -21,6 +21,18 @@ describe("parseModelChain", () => {
       expect(() => parseModelChain(entry)).toThrow(/Invalid LLM_MODELS entry/);
     },
   );
+
+  it("rejects a model listed twice", () => {
+    expect(() => parseModelChain("groq:a, google:b, groq:a")).toThrow(
+      /"groq:a" more than once/,
+    );
+  });
+
+  it("labels a model as provider:modelId", () => {
+    expect(modelLabel({ provider: "groq", modelId: "openai/gpt-oss-120b" })).toBe(
+      "groq:openai/gpt-oss-120b",
+    );
+  });
 
   it("rejects an empty list", () => {
     expect(() => parseModelChain(" , ")).toThrow(/lists no models/);

@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "exclude": [
+    "package-lock.json",
+    "drizzle/meta/**"
+  ],
+  "lint": {
+    "run": "npx eslint {files}",
+    "when": ["**/*.ts", "**/*.tsx", "**/*.mjs"]
+  },
+  "unit": {
+    "run": "npm test",
+    "when": ["src/**/*.ts", "src/**/*.tsx", "vitest.config.mts", "package.json"]
+  },
+  "probes": [
+    {
+      "name": "typecheck",
+      "run": "npx tsc --noEmit",
+      "when": ["**/*.ts", "**/*.tsx", "tsconfig.json"],
+      "lens_hint": "types: every type error is a defect; check Zod schema vs inferred type drift",
+      "timeout_seconds": 300
+    }
+  ],
+  "red_team_focus": "User text reaching LLM prompts without a length cap or delimiting (prompt injection); LLM output used without Zod validation; fallback chain failing to fall through on rate limit or failure, or retrying the same model; requests approaching the 8,000-token per-minute budget; process.env read outside serverEnv(); non-atomic multi-statement writes on the neon-http driver (no interactive transactions, db().batch required); pages or handlers reading cookies or the database without Suspense or connection(); secrets or stack traces leaking into responses or logs."
+}

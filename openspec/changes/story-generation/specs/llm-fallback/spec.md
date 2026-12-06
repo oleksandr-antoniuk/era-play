@@ -24,7 +24,7 @@ The system SHALL attempt an LLM request on the configured models in their config
 - **THEN** the missing count is 0 in the result
 
 ### Requirement: A failed attempt moves on to the next model
-The system SHALL treat each of the following as a failure of the current model and continue with the next model in the chain: a rate-limit response, any other provider error, a timeout, an answer the caller's validation rejects, and any other error raised during the attempt (kind `unknown`). An answer the SDK cannot parse as JSON or that yields no output (`NoObjectGeneratedError`, `NoOutputGeneratedError`) SHALL be classified `invalid_output`, like an answer the caller's validation rejects.
+The system SHALL treat each of the following as a failure of the current model and continue with the next model in the chain: a rate-limit response, any other provider error, a timeout, an answer the caller's validation rejects, and any other error raised during the attempt (kind `unknown`). An answer the SDK cannot parse as JSON or that yields no output (`NoObjectGeneratedError`, `NoOutputGeneratedError`), and a provider's own rejection of a JSON-mode answer that is not JSON (Groq's HTTP 400 `json_validate_failed`), SHALL be classified `invalid_output`, like an answer the caller's validation rejects.
 
 #### Scenario: Rate limit
 - **WHEN** a model responds that its rate limit is reached
@@ -41,6 +41,10 @@ The system SHALL treat each of the following as a failure of the current model a
 #### Scenario: Answer the SDK cannot parse
 - **WHEN** a model asked for JSON returns text that is not JSON
 - **THEN** the attempt is recorded with the kind `invalid_output` and the next model in the chain is tried
+
+#### Scenario: Provider rejects non-JSON in JSON mode
+- **WHEN** a Groq model asked for JSON fails with HTTP 400 `json_validate_failed`
+- **THEN** the attempt is recorded with the kind `invalid_output`, not `provider_error`, and the next model in the chain is tried
 
 #### Scenario: Unclassified error
 - **WHEN** the caller's validation throws an unexpected error such as a `TypeError`
@@ -69,12 +73,17 @@ When every model in the chain has failed, the system SHALL fail the request with
 - **AND** the error lists the three models in order with the kinds `rate_limited`, `timeout` and `invalid_output`
 
 ### Requirement: Configuration errors are not reported as unavailability
-When the model chain cannot be built — no chain is configured, an entry is malformed, or the API key of a listed provider is missing — the system SHALL fail the request with a configuration error that names the missing or invalid setting, not with the "LLM unavailable" error, and SHALL NOT call any model. A request given an empty chain SHALL likewise fail with a configuration error stating that the chain is empty, before any attempt, and not with the "LLM unavailable" error.
+When the model chain cannot be built — no chain is configured, an entry is malformed, a model is listed more than once, or the API key of a listed provider is missing — the system SHALL fail the request with a configuration error that names the missing or invalid setting, not with the "LLM unavailable" error, and SHALL NOT call any model. A request given an empty chain SHALL likewise fail with a configuration error stating that the chain is empty, before any attempt, and not with the "LLM unavailable" error.
 
 #### Scenario: Chain is not configured
 - **WHEN** a request runs while no model chain is configured
 - **THEN** the request fails with an error naming the missing setting
 - **AND** the error is not the "LLM unavailable" error
+
+#### Scenario: Model listed twice
+- **WHEN** the configured chain lists the same `provider:modelId` twice
+- **THEN** the request fails with a configuration error naming the repeated model
+- **AND** no model is called
 
 #### Scenario: Empty chain
 - **WHEN** a request runs on an empty chain

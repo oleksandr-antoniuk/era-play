@@ -8,9 +8,15 @@ function isProvider(value: string): value is LlmProvider {
   return (LLM_PROVIDERS as readonly string[]).includes(value);
 }
 
+/** The `provider:modelId` identifier used in results, errors and logs. */
+export function modelLabel(spec: Pick<ModelSpec, "provider" | "modelId">): string {
+  return `${spec.provider}:${spec.modelId}`;
+}
+
 /**
  * Parses `LLM_MODELS`: a comma-separated, priority-ordered list of `provider:modelId`.
  * Only the first colon separates the provider, so model ids may contain `:` or `/`.
+ * A repeated entry is rejected: each model gets one attempt per request.
  */
 export function parseModelChain(raw: string): ModelSpec[] {
   const specs = raw
@@ -30,5 +36,11 @@ export function parseModelChain(raw: string): ModelSpec[] {
     });
 
   if (specs.length === 0) throw new Error("LLM_MODELS lists no models");
+  const seen = new Set<string>();
+  for (const spec of specs) {
+    const label = modelLabel(spec);
+    if (seen.has(label)) throw new Error(`LLM_MODELS lists "${label}" more than once`);
+    seen.add(label);
+  }
   return specs;
 }

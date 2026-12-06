@@ -11,7 +11,7 @@ Success for the challenge means: the full flow works on a public URL, on free se
 ## 2. User flow
 
 1. **Name a leader.** The home page has one input. The visitor types a name (for example "Tim Cook").
-2. **Pick a turning point.** The app shows 2-3 real turning points from that leader's career, each with a title, a year and a one-sentence summary. If the name is not a recognizable business leader, the app says so and nothing is saved.
+2. **Pick a turning point.** The app shows 1-3 real turning points from that leader's career, each with a title, a year and a one-sentence summary. If the name is not a recognizable business leader, the app says so and nothing is saved.
 3. **Read the scenario.** After picking, the visitor gets a short scenario written in the second person ("You are Tim Cook. It is 2011…") that ends with a question.
 4. **Decide.** The visitor types what they would do.
 5. **See what happens.** The narrator describes the consequences and raises the next dilemma.
@@ -50,7 +50,7 @@ The server owns the state. A failed LLM call changes nothing, so every action ca
 | `owner_id` | uuid, indexed | Anonymous browser identity |
 | `leader_name` | text | Canonical name returned by the model |
 | `leader_role` | text | For example "CEO of Apple" |
-| `turning_points` | jsonb | Array of `{ title, year, summary }`, 2-3 items |
+| `turning_points` | jsonb | Array of `{ title, year, summary }`, 1-3 items |
 | `chosen_point_index` | smallint, nullable | Null while `choosing` |
 | `status` | text | `choosing` / `active` / `finished` |
 | `created_at`, `updated_at` | timestamptz | |
@@ -103,23 +103,23 @@ Three generators, each a function in `src/server/story/` that takes plain data a
 
 | Generator | Input | Output |
 | --- | --- | --- |
-| Turning points | Leader name typed by the visitor | Either "not recognized", or the canonical name, a role and 2-3 turning points `{ title, year, summary }` |
+| Turning points | Leader name typed by the visitor | Either "not recognized", or the canonical name, a role and 1-3 turning points `{ title, year, summary }` |
 | Opening scenario | Leader, chosen point | Narrative text ending with a question |
 | Continuation | Leader, chosen point, all previous turns with their decisions | Narrative text; after the third decision an epilogue with a "what really happened" part and no question |
 
-Every result also names the model that produced it and its token counts.
+Every result except "not recognized" also names the model that produced it and its token counts.
 
 **Fallback chain.** Each generator tries the models from `modelChain()` in order, one attempt per model, with a 15-second timeout and SDK retries off. A rate limit, another provider error, a timeout or output that fails validation counts as a failure of that model and moves on to the next. When all fail, the caller gets a distinct "LLM unavailable" error (`llm_unavailable` in the API) and nothing is saved. "Not recognized" is a valid answer, not a failure.
 
 **Output validation.** Turning points are requested in the provider's JSON mode without a schema and validated with Zod in our code: strict JSON-schema mode proved unreliable on one of the free models. Narratives are plain text, accepted only when the model finished its answer and the text is 300-2,000 characters long. Word counts and the closing question are instructions to the model, not validated.
 
-**Token budget.** History is sent in full — at most 3 narratives and 3 decisions — with no summarization. A turning points request measured about 600 tokens including output; a continuation with full history is expected at 1,200-2,000. The worst case (maximum-length narratives and three 600-character decisions in a non-Latin script) is kept at or below an estimated 6,000 tokens by a unit test, under the 8,000 tokens-per-minute free-tier limit. Output is capped at 700 tokens per call.
+**Token budget.** History is sent in full — at most 3 narratives and 3 decisions — with no summarization. A turning points request measured about 600 tokens including output; a continuation with full history is expected at 1,200-2,000. The worst case (three maximum-length English narratives, plus three 600-character decisions and the leader and turning point fields at their limits written in 3-byte characters) is kept at or below an estimated 6,000 tokens by a unit test, under the 8,000 tokens-per-minute free-tier limit. Output is capped at 600 tokens for the turning points call and 700 for each narrator call.
 
 **Reasoning.** Reasoning tokens count against the quota, so the setting is chosen per model family: low effort on `openai/gpt-oss-*`, which cannot turn reasoning off, and disabled on `qwen/*`, which has a separate limit of 1,000 output tokens per minute.
 
 **Prompt safety.** Visitor text goes into the prompt as delimited data with angle brackets removed, so it cannot close a delimiter. Model output is rendered as plain text only.
 
-**Accuracy.** Turning points and the epilogue's "what really happened" come from the model's own knowledge, asked for at low temperature, limited to widely documented events, with an explicit way to answer "not recognized". There is no external fact source, and sampled answers did contain wrong years; this limit is stated in the README.
+**Accuracy.** Turning points and the epilogue's "what really happened" come from the model's own knowledge. Turning points are asked for at low temperature (0.2), limited to widely documented events, with an explicit way to answer "not recognized"; the epilogue runs at the narrator temperature (0.8) without that limit. There is no external fact source, and sampled answers did contain wrong years; this limit is stated in the README.
 
 **No streaming.** Responses are returned whole. Fallback between models, validation and the atomic write are all simpler on a complete answer, and generation takes a second or two; the UI shows a pending state meanwhile.
 
@@ -135,7 +135,7 @@ Pages are static shells; client components load and mutate data through the API,
 ## 10. Verification
 
 - **Unit tests (Vitest):** state transitions and idempotency rules, input validation, the fallback chain against fake models (rate limit, invalid output, all fail), and an upper bound on prompt size.
-- **Model smoke script:** runs the turning-points generator against the real chain for a fixed list — two famous leaders, one lesser-known, one nonsense string, one prompt-injection attempt — then plays one full story with canned decisions, and prints everything with model and token counts for a manual fact and quality check. It can be narrowed to a single model to check each fallback on its own.
+- **Model smoke script:** runs the turning-points generator against the real chain for a fixed list — two famous leaders, one lesser-known, one nonsense string, one prompt-injection attempt — then plays one full story with canned decisions, and prints every generated result with its model and token counts (a "not recognized" answer has neither) for a manual fact and quality check. It can be narrowed to a single model to check each fallback on its own.
 - **Manual pass on the public URL:** a full story, reload mid-story, resume from the home page, a second browser cannot open the session, an unknown name.
 - `npm run verify` before every commit of a finished change.
 

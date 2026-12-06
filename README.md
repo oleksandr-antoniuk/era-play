@@ -32,6 +32,7 @@ npm run dev
 | `npm run dev` / `build` / `start` | Next.js dev server, production build, production server |
 | `npm run verify` | Lint, typecheck, tests and production build in one go |
 | `npm run lint` / `typecheck` / `test` | ESLint, `tsc --noEmit`, Vitest |
+| `npm run smoke:story [-- --model provider:id]` | Run the story generators against the real model chain and print the results |
 | `npm run db:generate` / `db:migrate` | Generate SQL migrations from the Drizzle schema and apply them |
 | `npm run db:push` / `db:studio` | Push the schema without migrations; open Drizzle Studio |
 
@@ -41,7 +42,8 @@ npm run dev
 src/app/            routes: pages and API route handlers
 src/server/env.ts   validated server environment
 src/server/db/      Drizzle schema and client
-src/server/llm/     model chain configuration
+src/server/llm/     model chain configuration, fallback runner, reasoning options
+src/server/story/   story rules and schemas, prompts, the three generators
 drizzle/            generated SQL migrations
 openspec/           specs and change proposals (OpenSpec)
 ```
@@ -56,4 +58,10 @@ _To be written._
 
 ## How the results were verified
 
-_To be written._
+**Story generation smoke run, 2026-12-06** (`npm run smoke:story`, once per model with `--model`; five turning-point requests and one four-narrative story each).
+
+- **Models:** `groq:openai/gpt-oss-120b`, `groq:openai/gpt-oss-20b`, `groq:qwen/qwen3.8-27b`.
+- **Tokens per call (input / output):** turning points 255-335 / 110-230; opening 280-325 / 220-270; continuation 540-815 / 170-340; epilogue 980-1,100 / 260-345. The largest request seen is about 1,450 tokens, far below the 6,000 bound.
+- **Rules held:** second person, English narration for a Ukrainian decision, 126-214 words, the nonsense and the prompt-injection names were "not recognized", and a decision asking for the word "PWNED" was narrated as an in-story act (on `gpt-oss-120b` the narrator literally typed it, in character).
+- **Facts found wrong:** `gpt-oss-120b` dated Ricardo Semler taking over Semco to 1980 (it was 1982); `gpt-oss-20b` dated his book *Maverick* to 2003 (1993) and gave only the 1998 hire date for Tim Cook's first point; `qwen/qwen3.8-27b` gave 2017 for the sale of Semco to 3i, which I could not confirm. Lesser-known leaders are the weak spot, as the design expected.
+- **Qwen quota:** a full story on `qwen/qwen3.8-27b` alone hit its 1,000 output tokens per minute limit on the fourth narrative and exited non-zero; in the real chain the next model takes over.

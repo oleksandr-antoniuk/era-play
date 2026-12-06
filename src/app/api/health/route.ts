@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { db } from "@/server/db/client";
 import { serverEnv } from "@/server/env";
+import { modelLabel } from "@/server/llm/model-spec";
 import { configuredModelSpecs } from "@/server/llm/models";
 
 type CheckStatus = "ok" | "not_configured" | "error";
@@ -20,9 +21,7 @@ async function checkDb(): Promise<CheckStatus> {
 function checkLlm(): { status: CheckStatus; models: string[] } {
   if (!serverEnv().LLM_MODELS) return { status: "not_configured", models: [] };
   try {
-    const models = configuredModelSpecs().map(
-      ({ provider, modelId }) => `${provider}:${modelId}`,
-    );
+    const models = configuredModelSpecs().map(modelLabel);
     return { status: "ok", models };
   } catch (error) {
     console.error("health: llm config invalid", error);

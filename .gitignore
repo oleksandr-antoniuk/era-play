@@ -46,3 +46,6 @@ next-env.d.ts
 
 # claude code
 /.claude/
+
+# openspec review runs
+openspec/.review-runs/
