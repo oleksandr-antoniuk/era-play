@@ -1,0 +1,52 @@
+{
+  "change": "game-sessions",
+  "round": 2,
+  "verdict": "ready",
+  "findings": [
+    {
+      "id": "R2-01",
+      "severity": "minor",
+      "check": 8,
+      "file": "tasks.md",
+      "line": 27,
+      "anchor": "4.5",
+      "issue": "Task 4.5 (submitDecision) leaves out two behaviours the spec requires of the decision endpoint. (a) Ownership and check order: task 4.4 tests not_found for another owner, a null owner and the id `123`, with no store write or generator call, also when the body is invalid. Task 4.5 has no matching tests, although 'A story is visible only to its owner / Another browser tries to act' names submitting a decision, and 'Errors have one shape' fixes 404 before 400 for every action by id. The manual pass in 6.2 only reads with a second cookie jar. (b) Lost race with the same decision: 'Concurrent actions store one result' says the loser that asked for the same decision gets the current story (200). Task 4.4 tests this for choose ('a lost race on the same index returns the winner's story'). Task 4.5 tests only a lost race with a different decision and the re-plan that still returns `generate`.",
+      "impact": "submitDecision is the endpoint most exposed to retries and double submits, yet its 404 path, its 404-before-400 order and its same-decision lost-race path (200, not 409) would ship untested. A submitDecision that validates the body before the owner lookup, or re-plans a same-decision loser to conflict, would still pass every listed test. Minor rather than major: the requirements do have tasks, and only part of their verification is missing.",
+      "resolution": "Add to task 4.5's verification: another owner's id, a null owner and the id `123` each throw `not_found` with no store write or generator call, also when the body is invalid or `undefined`; and a lost race with the same decision returns the winner's story with exactly one stored next turn.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    },
+    {
+      "id": "R2-02",
+      "severity": "minor",
+      "check": 3,
+      "file": "specs/anonymous-owner/spec.md",
+      "line": 10,
+      "anchor": "Requirement: Owner cookie is issued with the first story",
+      "issue": "The spec does not cover concurrent first creations from a browser with no cookie, such as a double click on start. Each request gets its own new owner id (design decision 3, `readOwnerId() ?? issueOwnerId()`), creation is not deduplicated ('Create a story from a leader name'), and both responses set `era_owner`. The browser keeps whichever cookie it processes last, so one story belongs to an owner id that nobody holds. If the client follows the other response, the story it opens returns 404.",
+      "impact": "The outcome follows from the rules, but nothing records it. The `play-ui` change may then not know it has to prevent a second create while the first is pending, and a visitor can land on a 404 right after creating their first story. Minor: it needs concurrent requests from a fresh browser and costs one orphaned story.",
+      "resolution": "Add a design Risk: concurrent first creations in a browser without a cookie store one story per request, under different owner ids; the last cookie wins and the other stories are unreachable. Accepted, and the client must not send a second create while one is pending. Optionally add the same note to the requirement text so `play-ui` inherits it.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    },
+    {
+      "id": "R2-03",
+      "severity": "nit",
+      "check": 7,
+      "file": "proposal.md",
+      "line": 14,
+      "anchor": "What Changes",
+      "issue": "The proposal says 'Report every failure with a stable error code' and lists six codes. The spec ('Errors have one shape') and design decision 8 have a seventh, `internal` 500, which task 3.1 tests and task 5.3 adds to docs/spec.md.",
+      "impact": "No implementation changes: the spec is authoritative. The proposal's list is just incomplete.",
+      "resolution": "Append 'internal error (500, no details)' to the list in the proposal.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    }
+  ]
+}

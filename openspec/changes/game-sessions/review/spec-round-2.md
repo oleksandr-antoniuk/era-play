@@ -1,0 +1,9 @@
+# Spec review: game-sessions, round 2
+
+| severity | spec file:line | issue | why it will bite during implementation | suggested resolution |
+|---|---|---|---|---|
+| minor | tasks.md:27 (4.5) | submitDecision's verification leaves out (a) the `not_found` tests that task 4.4 has for choose and read: another owner, a null owner, the id `123`, and 404 before 400. It also leaves out (b) a lost race with the same decision returning the winner's story (200). | A decision handler that validates the body before the owner lookup, or answers a same-decision loser with 409, passes every listed test. | Add both cases to task 4.5's verification. |
+| minor | specs/anonymous-owner/spec.md:10 | The spec does not cover concurrent first creations from a browser with no cookie. Each request issues its own owner id and sets its own cookie, so the last cookie wins and the other story becomes unreachable (404 if the client opens it). | `play-ui` will not know it has to block a second create while the first is pending. A visitor can hit a 404 on their first story. | Record it as an accepted design Risk with a client obligation, and optionally add it to the requirement text. |
+| nit | proposal.md:14 | The proposal's list of error codes leaves out `internal` (500), which the spec and design define. | No behaviour change. | Add `internal` to the list. |
+
+**Verdict: ready to implement.** No blockers or majors. There is no baseline under `openspec/specs/`, and the delta agrees with the unarchived `story-generation` specs: 1-3 turning points, an epilogue after three decided turns, input limits, and `LlmUnavailableError` kept distinct from configuration errors. The design's decisions all appear in the specs, and every Requirement maps to a task. The two minor findings are a gap in test coverage and an undocumented edge case; neither affects how the endpoints are built.

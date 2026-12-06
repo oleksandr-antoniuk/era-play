@@ -157,6 +157,7 @@ DTO mappers (`toStoryDto`, `toSummaryDto`) live in `rules.ts` as pure functions;
 ## Risks / Trade-offs
 
 - [A concurrent duplicate action makes two model calls] → The PK guarantees one stored result; the loser gets the current story or 409. Cost is one request of free quota.
+- [Concurrent first creates in a browser without a cookie] → Each request issues its own owner id and stores its own story; the browser keeps the last `era_owner` it receives, so the other stories are unreachable (404). Accepted; the client must not send a second create while one is pending.
 - [Rate limit overshoot under parallel creates] → Bounded by parallelism; IP limits are a non-goal.
 - [Clearing cookies hides past stories forever] → Accepted in the product spec; stories stay in the database.
 - [No integration tests against Postgres] → The SQL is small; the batch statements, the PK race and the migration are checked once manually against Neon (task 6.2), and the race logic is unit-tested through the store interface.

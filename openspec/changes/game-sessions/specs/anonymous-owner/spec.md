@@ -7,7 +7,7 @@ Ties a browser to the stories it created without accounts: an anonymous owner id
 ## ADDED Requirements
 
 ### Requirement: Owner cookie is issued with the first story
-When a request creates a story and carries no valid owner cookie, the system SHALL generate a new random UUID as the owner id, store the story under it, and set it in the response as the cookie `era_owner` with `HttpOnly`, `SameSite=Lax`, `Path=/` and a max age of 365 days, plus `Secure` when the request was made over HTTPS. A request that already carries a valid owner cookie SHALL keep that owner id and SHALL NOT receive a new cookie.
+When a request creates a story and carries no valid owner cookie, the system SHALL generate a new random UUID as the owner id, store the story under it, and set it in the response as the cookie `era_owner` with `HttpOnly`, `SameSite=Lax`, `Path=/` and a max age of 365 days, plus `Secure` when the request was made over HTTPS. A request that already carries a valid owner cookie SHALL keep that owner id and SHALL NOT receive a new cookie. Concurrent creations without a valid owner cookie each get their own owner id; the browser keeps only the last cookie, so a client SHALL NOT send a second creation while one is pending.
 
 #### Scenario: First story in a new browser
 - **WHEN** a request without an `era_owner` cookie creates a story successfully
@@ -18,6 +18,10 @@ When a request creates a story and carries no valid owner cookie, the system SHA
 - **WHEN** a request whose `era_owner` cookie holds a valid UUID creates a story
 - **THEN** the story belongs to that UUID
 - **AND** the response sets no cookie
+
+#### Scenario: Concurrent first creations
+- **WHEN** two requests without an `era_owner` cookie create stories at the same time
+- **THEN** each story belongs to its own new UUID and each response sets `era_owner` to that UUID
 
 #### Scenario: HTTPS request
 - **WHEN** a request over HTTPS without an owner cookie creates a story

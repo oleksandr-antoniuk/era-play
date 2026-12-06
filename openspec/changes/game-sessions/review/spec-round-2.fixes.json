@@ -1,0 +1,17 @@
+{
+  "round": 2,
+  "results": [
+    {
+      "id": "R2-01",
+      "status": "fixed",
+      "files": ["tasks.md"],
+      "note": "Task 4.5 now tests not_found for another owner, a null owner and the id `123` with no store write or generator call, also with an invalid or undefined body; and a lost race with the same decision returning the winner's story with exactly one stored next turn."
+    },
+    {
+      "id": "R2-02",
+      "status": "fixed",
+      "files": ["design.md", "specs/anonymous-owner/spec.md"],
+      "note": "Added an accepted design Risk for concurrent first creates without a cookie, with the client obligation not to send a second create while one is pending; the same obligation and a 'Concurrent first creations' scenario are in the 'Owner cookie is issued with the first story' requirement so play-ui inherits it."
+    }
+  ]
+}

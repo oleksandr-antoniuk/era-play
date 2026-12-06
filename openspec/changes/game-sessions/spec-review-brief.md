@@ -10,6 +10,7 @@ Facts already established. Reviewers must not re-derive or re-report these.
 - Leader-name limits come from `typedNameSchema` in `src/server/story/rules.ts`: 2-80 characters after trimming (`TYPED_NAME_MIN`, `LEADER_NAME_MAX`); decisions 1-600 (`DECISION_MAX`).
 - Check order is fixed in the spec ('Errors have one shape'): story actions 404 → 400 → state; creation 400 → 429. `readJson` returns `undefined` on a non-JSON body so the service alone enforces that order.
 - The `Secure` cookie flag is verified by the cookie options builder unit test (task 3.2), not by the manual pass.
+- Concurrent first creations without a cookie orphan all but the last story; this is an accepted design Risk, and the client must not send a second create while one is pending (anonymous-owner spec).
 
 ## REJECTED BY FIXER
 
