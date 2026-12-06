@@ -99,23 +99,29 @@ JSON over Route Handlers. Errors have the shape `{ "error": { "code", "message" 
 
 ## 8. Story generation
 
-Three generators, each a function in `src/server/` that takes plain data and returns validated data:
+Three generators, each a function in `src/server/story/` that takes plain data and returns validated data:
 
 | Generator | Input | Output |
 | --- | --- | --- |
-| Turning points | Leader name | `{ recognized, name, role, turningPoints[] }`, validated with Zod |
+| Turning points | Leader name typed by the visitor | Either "not recognized", or the canonical name, a role and 2-3 turning points `{ title, year, summary }` |
 | Opening scenario | Leader, chosen point | Narrative text ending with a question |
-| Continuation | Leader, chosen point, all previous turns, the new decision, round number | Narrative text; on the last round an epilogue with a "what really happened" part and no question |
+| Continuation | Leader, chosen point, all previous turns with their decisions | Narrative text; after the third decision an epilogue with a "what really happened" part and no question |
 
-**Fallback chain.** Each generator tries the models from `modelChain()` in order, one attempt per model with a timeout and SDK retries off. A rate limit, a server error, a timeout, an empty answer or output that fails validation all count as a failure of that model and move on to the next. When all fail, the caller gets `llm_unavailable`.
+Every result also names the model that produced it and its token counts.
 
-**Token budget.** History is sent in full — at most 4 narratives and 3 decisions — which keeps the largest request around 3,000 tokens including output, well under the 8,000 tokens-per-minute free-tier limit. No summarization is needed. Reasoning models are asked for low reasoning effort.
+**Fallback chain.** Each generator tries the models from `modelChain()` in order, one attempt per model, with a 15-second timeout and SDK retries off. A rate limit, another provider error, a timeout or output that fails validation counts as a failure of that model and moves on to the next. When all fail, the caller gets a distinct "LLM unavailable" error (`llm_unavailable` in the API) and nothing is saved. "Not recognized" is a valid answer, not a failure.
 
-**Prompt safety.** Visitor text goes into the prompt as clearly delimited data. Model output is rendered as plain text only.
+**Output validation.** Turning points are requested in the provider's JSON mode without a schema and validated with Zod in our code: strict JSON-schema mode proved unreliable on one of the free models. Narratives are plain text, accepted only when the model finished its answer and the text is 300-2,000 characters long. Word counts and the closing question are instructions to the model, not validated.
 
-**Accuracy.** Turning points come from the model's own knowledge, asked for at low temperature with a year for each and an explicit way to answer "not recognized". There is no external fact source; this limit is stated in the README.
+**Token budget.** History is sent in full — at most 3 narratives and 3 decisions — with no summarization. A turning points request measured about 600 tokens including output; a continuation with full history is expected at 1,200-2,000. The worst case (maximum-length narratives and three 600-character decisions in a non-Latin script) is kept at or below an estimated 6,000 tokens by a unit test, under the 8,000 tokens-per-minute free-tier limit. Output is capped at 700 tokens per call.
 
-**No streaming.** Responses are returned whole. Fallback between models, validation and the atomic write are all simpler on a complete answer, and generation takes a few seconds at most; the UI shows a pending state meanwhile.
+**Reasoning.** Reasoning tokens count against the quota, so the setting is chosen per model family: low effort on `openai/gpt-oss-*`, which cannot turn reasoning off, and disabled on `qwen/*`, which has a separate limit of 1,000 output tokens per minute.
+
+**Prompt safety.** Visitor text goes into the prompt as delimited data with angle brackets removed, so it cannot close a delimiter. Model output is rendered as plain text only.
+
+**Accuracy.** Turning points and the epilogue's "what really happened" come from the model's own knowledge, asked for at low temperature, limited to widely documented events, with an explicit way to answer "not recognized". There is no external fact source, and sampled answers did contain wrong years; this limit is stated in the README.
+
+**No streaming.** Responses are returned whole. Fallback between models, validation and the atomic write are all simpler on a complete answer, and generation takes a second or two; the UI shows a pending state meanwhile.
 
 ## 9. UI
 
@@ -129,7 +135,7 @@ Pages are static shells; client components load and mutate data through the API,
 ## 10. Verification
 
 - **Unit tests (Vitest):** state transitions and idempotency rules, input validation, the fallback chain against fake models (rate limit, invalid output, all fail), and an upper bound on prompt size.
-- **Model smoke script:** runs the turning-points generator against the real chain for a fixed list — two famous leaders, one lesser-known, one nonsense string, one prompt-injection attempt — and prints the results for a manual fact check.
+- **Model smoke script:** runs the turning-points generator against the real chain for a fixed list — two famous leaders, one lesser-known, one nonsense string, one prompt-injection attempt — then plays one full story with canned decisions, and prints everything with model and token counts for a manual fact and quality check. It can be narrowed to a single model to check each fallback on its own.
 - **Manual pass on the public URL:** a full story, reload mid-story, resume from the home page, a second browser cannot open the session, an unknown name.
 - `npm run verify` before every commit of a finished change.
 
