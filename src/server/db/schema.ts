@@ -10,7 +10,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { TurningPoint } from "@/server/story/rules";
+import { DECISIONS_PER_STORY, type TurningPoint } from "@/server/story/rules";
 
 export const sessions = pgTable(
   "sessions",
@@ -46,7 +46,10 @@ export const turns = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.sessionId, table.idx] }),
-    check("turns_idx_check", sql`${table.idx} between 0 and 3`),
+    check(
+      "turns_idx_check",
+      sql`${table.idx} between 0 and ${sql.raw(String(DECISIONS_PER_STORY))}`,
+    ),
   ],
 );
 
