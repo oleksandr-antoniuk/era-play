@@ -1,0 +1,37 @@
+{
+  "change": "story-generation",
+  "round": 7,
+  "verdict": "ready",
+  "findings": [
+    {
+      "id": "R7-01",
+      "severity": "minor",
+      "check": 6,
+      "file": "specs/story-generation/spec.md",
+      "line": 37,
+      "anchor": "Requirement: Turning points output is validated",
+      "issue": "The spec defines limits for a \"recognized\" answer and says a \"not recognized\" answer ends the chain, but never says what the `recognized` flag itself must be. A JSON answer with `recognized` missing, `null`, or a string such as \"false\" or \"true\" is neither clearly valid nor clearly invalid. The same Requirement coerces a digit-string year (`\"2011\"` -> 2011), which invites coercing a string flag the same way.",
+      "impact": "One implementer treats a missing or string `false` flag as \"not recognized\", which ends the chain and shows the visitor a wrong answer. Another treats it as invalid output and falls back to the next model. Rated minor because a strict `z.boolean()` is the natural reading of the design's JSON shape, so most implementers would reject it.",
+      "resolution": "State in the Requirement that `recognized` must be a JSON boolean, and that a missing or non-boolean flag counts as a failure of that model (unlike the year, it is not coerced). Add the case to the `rules.test.ts` list in task 2.1.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    },
+    {
+      "id": "R7-02",
+      "severity": "minor",
+      "check": 1,
+      "file": "specs/story-generation/spec.md",
+      "line": 166,
+      "anchor": "Requirement: Request size stays within the free-tier limit",
+      "issue": "The SHALL covers \"any single request\", including the opening, the one- and two-turn continuations and the turning points call (with its own 600-token output figure). The only Scenario and the only test (task 2.4) measure the three-turn epilogue. Each call type has its own system prompt, so a continuation or opening prompt could grow past the budget without any test failing.",
+      "impact": "The bound is verified for one of the four request shapes the Requirement names. Rated minor because the other shapes carry less history and are far below the bound today (design decision 5 estimates about 1,000 and 1,500 tokens). The gap appears only if a non-epilogue system prompt grows a lot.",
+      "resolution": "Either extend task 2.4 (and add a Scenario) to assert `estimateTokens(system + prompt) + output limit <= 6,000` for the worst-case turning points, opening and two-turn continuation requests as well, or narrow the SHALL to say that the three-turn epilogue is the largest request and the one the test enforces.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": []
+    }
+  ]
+}

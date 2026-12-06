@@ -22,6 +22,8 @@ Facts already established. Reviewers must not re-derive or re-report these.
 - Both turning points and narratives are accepted only on finish reason `stop`; any other finish counts as a model failure.
 - An empty chain passed to `generateWithFallback` is a configuration error (plain `Error`), never an `LlmUnavailableError`; `parseModelChain` already throws for an empty `LLM_MODELS`.
 - SDK parse failures (`NoObjectGeneratedError`, `NoOutputGeneratedError`) are `invalid_output`; they carry the raw answer (`text`, `JSONParseError` cause message), so the log test covers that path with a marker (tasks 1.2, 1.4).
+- The turning points `recognized` flag must be a JSON boolean and is never coerced (unlike a digit-string year); a missing, `null` or string flag is a model failure.
+- The request size bound is test-enforced for all four request shapes: the three-turn epilogue, turning points (`+ 600`), opening and two-turn continuation (task 2.4).
 
 ## REJECTED BY FIXER
 

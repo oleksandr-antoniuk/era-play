@@ -34,7 +34,7 @@ When the model answers that the name is not a recognizable real business leader,
 - **THEN** the result is "not recognized" and the stray fields are discarded
 
 ### Requirement: Turning points output is validated
-The system SHALL accept a turning points answer only when the model reports a normal finish (finish reason `stop`); an answer that ended for any other reason SHALL count as a failure of that model even when its text is valid JSON within the limits. The system SHALL accept a "recognized" answer only when the name is 1-80 characters, the role is 1-120 characters, there are two or three turning points, each title is 1-120 characters, each summary is 1-300 characters, and each year is a whole number from 1700 to the current year. A year given as a string of digits, such as `"2011"`, SHALL be read as that number. The current year is the server's UTC calendar year at the time of validation. Text is trimmed before checking. An answer that is not valid JSON or breaks any limit SHALL count as a failure of that model.
+The system SHALL accept a turning points answer only when the model reports a normal finish (finish reason `stop`); an answer that ended for any other reason SHALL count as a failure of that model even when its text is valid JSON within the limits. The `recognized` field SHALL be a JSON boolean; an answer where it is missing, `null` or any other type, including the strings `"true"` and `"false"`, SHALL count as a failure of that model and is not coerced. The system SHALL accept a "recognized" answer only when the name is 1-80 characters, the role is 1-120 characters, there are two or three turning points, each title is 1-120 characters, each summary is 1-300 characters, and each year is a whole number from 1700 to the current year. A year given as a string of digits, such as `"2011"`, SHALL be read as that number. The current year is the server's UTC calendar year at the time of validation. Text is trimmed before checking. An answer that is not valid JSON or breaks any limit SHALL count as a failure of that model.
 
 #### Scenario: One turning point only
 - **WHEN** the first model returns a recognized leader with a single turning point
@@ -47,6 +47,10 @@ The system SHALL accept a turning points answer only when the model reports a no
 #### Scenario: Year as a numeric string
 - **WHEN** a model returns a recognized leader whose turning point has the year `"2011"` as a string
 - **THEN** the answer is accepted with the year 2011
+
+#### Scenario: Recognized flag is not a boolean
+- **WHEN** a model answers with `recognized` set to the string `"false"`, or with no `recognized` field
+- **THEN** that answer is rejected and the next model in the chain is tried
 
 #### Scenario: Not JSON
 - **WHEN** a model returns text that cannot be parsed as JSON
@@ -168,6 +172,10 @@ The system SHALL send the story history in full, without summarizing, and SHALL 
 #### Scenario: Worst-case epilogue request
 - **WHEN** an epilogue request is built from an 80-character leader name, a 120-character role, a turning point at its length limits (120-character title, 300-character summary), all of these fields made of 3-byte characters, three 2,000-character English narratives and three 600-character decisions made of 3-byte characters
 - **THEN** `ceil(UTF-8 bytes / 3)` of the system and user text plus the 700-token output limit is at most 6,000 tokens
+
+#### Scenario: Worst-case requests of the other calls
+- **WHEN** a turning points request is built from an 80-character typed name, an opening request from the leader and turning point above, and a two-turn continuation request from two of the narratives and decisions above, every non-narrative field made of 3-byte characters
+- **THEN** for each request `ceil(UTF-8 bytes / 3)` of the system and user text plus its output limit (600 for turning points, 700 otherwise) is at most 6,000 tokens
 
 ### Requirement: Whole-chain failure is passed through
 When every model in the chain fails for a generator call, the system SHALL fail that call with the "LLM unavailable" error and return no partial content.

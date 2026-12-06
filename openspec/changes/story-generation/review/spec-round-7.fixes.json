@@ -1,0 +1,17 @@
+{
+  "round": 7,
+  "results": [
+    {
+      "id": "R7-01",
+      "status": "fixed",
+      "files": ["specs/story-generation/spec.md", "tasks.md"],
+      "note": "Requirement now states `recognized` must be a JSON boolean; missing, null or string values are a model failure and not coerced. Added scenario 'Recognized flag is not a boolean' and the cases to task 2.1. Shares an anchor with R1-06 (year coercion, UTC year) and R5-01 (finish reason stop) but leaves their text intact."
+    },
+    {
+      "id": "R7-02",
+      "status": "fixed",
+      "files": ["specs/story-generation/spec.md", "tasks.md", "design.md"],
+      "note": "Kept the SHALL for any request and extended verification: new scenario 'Worst-case requests of the other calls' (turning points +600, opening and two-turn continuation +700), task 2.4 asserts all of them, design decision 5 says the test covers every request shape."
+    }
+  ]
+}
