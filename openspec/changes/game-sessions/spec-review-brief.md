@@ -14,6 +14,7 @@ Facts already established. Reviewers must not re-derive or re-report these.
 - Atomicity of an action's writes is in the spec ('An action's changes are stored together or not at all'); design decision 5 gives the batches. A failed write after the model answered is `500 internal` with the story unchanged.
 - The rate-limit overshoot under parallel creations is accepted and stated in the spec requirement itself (design decision 6).
 - Unknown body fields are ignored ('Errors have one shape'); this matches Zod's default `z.object` behaviour (strips unknown keys).
+- The `{ error: { code, message } }` shape covers only the five endpoints; unsupported methods and unnamed paths keep Next.js's default 405 / 404 responses ('Errors have one shape').
 
 ## REJECTED BY FIXER
 

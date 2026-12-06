@@ -1,0 +1,11 @@
+{
+  "round": 4,
+  "results": [
+    {
+      "id": "R4-01",
+      "status": "fixed",
+      "files": ["specs/game-sessions/spec.md"],
+      "note": "Errors have one shape: error body scoped to the five endpoints; unsupported methods and unnamed paths keep the framework's default response (405 / 404 page). Does not touch the check order R1-04 added at the same anchor."
+    }
+  ]
+}

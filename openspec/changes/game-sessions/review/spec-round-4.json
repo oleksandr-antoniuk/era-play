@@ -1,0 +1,24 @@
+{
+  "change": "game-sessions",
+  "round": 4,
+  "verdict": "ready",
+  "findings": [
+    {
+      "id": "R4-01",
+      "severity": "minor",
+      "check": 6,
+      "file": "specs/game-sessions/spec.md",
+      "line": 174,
+      "anchor": "Requirement: Errors have one shape",
+      "issue": "\"Every error response SHALL have the body { \"error\": { \"code\", \"message\" } }\" has no scope. Next.js answers a method a route does not export (e.g. `POST /api/sessions/[id]`, `GET /api/sessions/[id]/choose`) with its own `405 Method Not Allowed`, and an unknown path under `/api/sessions/` with its own 404 page; neither carries this body, and 405 is not in the code table.",
+      "impact": "Read literally, the requirement is false as soon as the routes exist, or it pushes an implementer to add handlers for every unsupported method while another does not. Minor because the intent (errors from the five endpoints) is recoverable from the code table.",
+      "resolution": "Scope the sentence to the five endpoints: \"Every error response from the five endpoints in this spec SHALL have the body ...\", and optionally note that unsupported methods and unknown paths keep the framework's default responses.",
+      "needs_decision": false,
+      "question": null,
+      "disputes": null,
+      "evidence": [
+        "era-play:node_modules/next/dist/docs/app/getting-started/route-handlers.md:43"
+      ]
+    }
+  ]
+}
