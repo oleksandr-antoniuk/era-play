@@ -29,12 +29,22 @@ function errorResponse(code: ErrorCode, message: string): Response {
   return Response.json({ error: { code, message } }, { status: ERRORS[code].status });
 }
 
+/** Names and driver codes along the cause chain only: Drizzle's message and `params` hold the owner id. */
+function describeError(error: unknown): string {
+  const parts: string[] = [];
+  for (let e = error; e instanceof Error && parts.length < 5; e = e.cause) {
+    const code = (e as { code?: unknown }).code;
+    parts.push(typeof code === "string" ? `${e.name}(${code})` : e.name);
+  }
+  return parts.join(" <- ") || typeof error;
+}
+
 export function toErrorResponse(error: unknown): Response {
   if (error instanceof ApiError) return errorResponse(error.code, error.message);
   if (error instanceof LlmUnavailableError) {
     return errorResponse("llm_unavailable", ERRORS.llm_unavailable.message);
   }
-  console.error("unexpected error", error);
+  console.error("unexpected error", describeError(error));
   return errorResponse("internal", ERRORS.internal.message);
 }
 

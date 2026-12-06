@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { LlmUnavailableError } from "@/server/llm/fallback";
 import { StoryInputError } from "@/server/story/rules";
@@ -35,6 +36,30 @@ describe("toErrorResponse", () => {
       expect(text).toContain("internal");
       expect(text).not.toContain("secret detail");
     }
+  });
+
+  it("logs a failed query without its bound parameters", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    log.mockClear();
+    const ownerId = "0b6c8a52-3f1e-4d7a-9c2b-5e8f1a2d3c4b";
+    const cause = Object.assign(new Error(`bad owner ${ownerId}`), {
+      name: "NeonDbError",
+      code: "57P01",
+    });
+    const error = new DrizzleQueryError(
+      "select * from sessions where id = $1 and owner_id = $2",
+      ["8d1f6e0a-2b3c-4d5e-8f9a-0b1c2d3e4f5a", ownerId],
+      cause,
+    );
+    const response = toErrorResponse(error);
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({
+      error: { code: "internal", message: "Something went wrong. Please try again." },
+    });
+    const logged = log.mock.calls.flat();
+    expect(logged.every((arg) => typeof arg === "string")).toBe(true);
+    expect(logged.join(" ")).not.toContain(ownerId);
+    expect(logged.join(" ")).toContain("NeonDbError(57P01)");
   });
 });
 
